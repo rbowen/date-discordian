@@ -37,8 +37,9 @@ DESCRIPTION
     has more.
 
     This module turns a Gregorian date into the Discordian date, and back.
-    It uses the Gregorian calendar for all years, including years before it
-    was adopted, and it uses UTC. It needs only modules that come with Perl.
+    By default it uses the Gregorian calendar for all years, including years
+    before it was adopted, and it uses UTC. Both can be changed: see
+    "CALENDARS" and "TIME ZONES". It needs only modules that come with Perl.
 
     I'm really not sure how this would ever be used, so if you actually use
     this, send me a note.
@@ -100,8 +101,14 @@ METHODS
         Add "local => 1" to an epoch time, or to nothing, to use the
         computer's time zone. See "TIME ZONES".
 
+        Add "calendar => 'julian'" or "calendar => 'historical'" to read and
+        show dates in an older calendar. See "CALENDARS".
+
     is_local
         True if the object was made with "local => 1".
+
+    calendar
+        The object's calendar: "gregorian", "julian" or "historical".
 
     discordian
         The date as a string.
@@ -214,6 +221,34 @@ ST. TIB'S DAY
     The leap years are the Gregorian leap years: every year divisible by 4,
     except years divisible by 100 and not by 400.
 
+CALENDARS
+    By default, dates are read and shown in the Gregorian calendar for all
+    years, even before 1582 when it began. The "ddate" command does the
+    same. For older dates as people wrote them at the time, pass a
+    "calendar":
+
+    gregorian
+        The default. The modern calendar, for every year.
+
+    julian
+        The older calendar, which has a leap year every four years. Julian
+        October 14, 1066, the Battle of Hastings, is Gregorian October 20.
+
+    historical
+        Julian up to October 4, 1582, then Gregorian from October 15, 1582.
+        The ten days between never happened, so they are an error.
+
+      my $hastings = Date::Discordian->new(
+          year => 1066, month => 10, day => 14, calendar => 'julian' );
+      print $hastings->discordian;    # Pungenday, Aftermath 1 YOLD 2232
+
+    The calendar changes how "year", "month" and "day" read and show a date.
+    It does not change the Discordian date: the same day is the same
+    Discordian date in every calendar. The Discordian calendar follows the
+    Gregorian one, so St. Tib's Day is Gregorian February 29, and Julian
+    February 29 in a year like 1900 is an ordinary day. "ical" and "epoch"
+    are always Gregorian and UTC.
+
 TIME ZONES
     By default everything is UTC. An epoch time names one instant, and the
     date changes at midnight UTC, whatever the time zone of the computer.
@@ -265,8 +300,10 @@ BUGS AND LIMITATIONS
     There are no bugs. Only misinterpretation of the documentation. These
     are the things the module does not do:
 
-    *   Only the Gregorian calendar is used for input and output. Dates
-        before October 1582 are not converted from the Julian calendar.
+    *   The historical calendar switches on October 15, 1582, as Rome did.
+        Britain and its colonies switched in 1752, and Russia in 1918. For
+        those places, use "calendar => 'julian'" for dates before their
+        switch.
 
     *   The year count starts at 1166 BC. Some people count from 4000 BC.
         This module does not.

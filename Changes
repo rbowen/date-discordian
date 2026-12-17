@@ -119,3 +119,7 @@ Revision history for Perl extension Date::Discordian.
 
 2.10  Sweetmorn, Aftermath 59 YOLD 3192
     - Removed the old CVS $Header line.
+
+2.11  Sweetmorn, Aftermath 59 YOLD 3192
+    - Added calendar => 'julian' and calendar => 'historical' to new(),
+      for dates before 1582. Added calendar(). The default is unchanged.

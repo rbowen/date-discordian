@@ -8,7 +8,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.10';
+$VERSION   = '2.11';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -124,6 +124,61 @@ sub _checked_epoch {
     return _epoch_from_parts( $y, $m, $d, $hh, $mm, $ss );
 }
 
+# The Julian calendar: a leap year every four years, no exceptions.
+sub _julian_isleap { return $_[0] % 4 == 0 ? 1 : 0 }
+
+# Days since 1970-01-01 for a Julian year, month and day. This goes by way
+# of the Julian Day Number, which is 2440588 on 1970-01-01.
+sub _days_from_julian {
+    my ( $y, $m, $d ) = @_;
+    my $a  = int( ( 14 - $m ) / 12 );
+    my $yy = $y + 4800 - $a;
+    my $mm = $m + 12 * $a - 3;
+    my $jdn =
+      $d + int( ( 153 * $mm + 2 ) / 5 ) + 365 * $yy + int( $yy / 4 ) - 32083;
+    return $jdn - 2440588;
+}
+
+# The reverse: Julian year, month and day for a count of days since 1970.
+sub _julian_from_days {
+    my $c = shift() + 2440588 + 32082;
+    my $d = int( ( 4 * $c + 3 ) / 1461 );
+    my $e = $c - int( 1461 * $d / 4 );
+    my $m = int( ( 5 * $e + 2 ) / 153 );
+    return (
+        $d - 4800 + int( $m / 10 ),
+        $m + 3 - 12 * int( $m / 10 ),
+        $e - int( ( 153 * $m + 2 ) / 5 ) + 1
+    );
+}
+
+# The first Gregorian day, October 15, 1582. The day before was Julian
+# October 4, 1582.
+my $GREGORIAN_START = _days_from_civil( 1582, 10, 15 );
+
+my %CALENDARS = map { $_ => 1 } qw(gregorian julian historical);
+
+# Epoch time for a date in the given calendar, after checking it exists.
+sub _checked_epoch_in {
+    my ( $calendar, $y, $m, $d, $hh, $mm, $ss ) = @_;
+    if ( $calendar eq 'historical' ) {
+        my $ymd = sprintf( '%05d%02d%02d', $y, $m, $d );
+        croak "October 5-14, 1582 do not exist in the historical calendar"
+          if $ymd ge '015821005' && $ymd le '015821014';
+        $calendar = $ymd lt '015821005' ? 'julian' : 'gregorian';
+    }
+    return _checked_epoch( $y, $m, $d, $hh, $mm, $ss )
+      if $calendar eq 'gregorian';
+
+    croak "Month $m is out of range 1..12" unless $m >= 1 && $m <= 12;
+    my $length = $MONTH_DAYS[ $m - 1 ] + ( $m == 2 && _julian_isleap($y) ? 1 : 0 );
+    croak "Day $d is out of range for Julian $y-$m"
+      unless $d >= 1 && $d <= $length;
+    croak "Time $hh:$mm:$ss is out of range"
+      unless $hh <= 23 && $mm <= 59 && $ss <= 59;
+    return _days_from_julian( $y, $m, $d ) * 86400 + $hh * 3600 + $mm * 60 + $ss;
+}
+
 # sub new  {{{
 
 sub new {    # There is nothing new under the sun.
@@ -133,6 +188,10 @@ sub new {    # There is nothing new under the sun.
     $args{discordian} = delete $args{disco} if defined $args{disco};
     $args{epoch}      = delete $args{EPOCH} if defined $args{EPOCH};
 
+    my $calendar = defined $args{calendar} ? lc $args{calendar} : 'gregorian';
+    croak "Unknown calendar '$args{calendar}': use gregorian, julian or historical"
+      unless $CALENDARS{$calendar};
+
     my $epoch;
     if ( defined $args{discordian} ) {
         $epoch = from_discordian( $args{discordian} );
@@ -141,7 +200,8 @@ sub new {    # There is nothing new under the sun.
           or croak "Not an iCalendar date: '$args{ical}'";
         $epoch = _checked_epoch( $1, $2, $3, $4 || 0, $5 || 0, $6 || 0 );
     } elsif ( defined $args{year} ) {
-        $epoch = _checked_epoch(
+        $epoch = _checked_epoch_in(
+            $calendar,
             $args{year},
             $args{month} || 1,
             $args{day}   || 1,
@@ -161,12 +221,30 @@ sub new {    # There is nothing new under the sun.
           if grep { defined $args{$_} } qw(discordian ical year);
     }
 
-    return bless { epoch => $epoch, local => $args{local} ? 1 : 0 }, $class;
+    return bless {
+        epoch    => $epoch,
+        local    => $args{local} ? 1 : 0,
+        calendar => $calendar,
+    }, $class;
 }    #}}}
+
+# Year, month, day, hour, minute and second in the object's own calendar.
+# The Discordian date always comes from the Gregorian parts instead.
+sub _parts {
+    my $self = shift;
+    my @p    = $self->_greg_parts;
+    my $cal  = $self->{calendar} || 'gregorian';
+    return @p if $cal eq 'gregorian';
+    my $days = _days_from_civil( @p[ 0 .. 2 ] );
+    return @p if $cal eq 'historical' && $days >= $GREGORIAN_START;
+    return ( _julian_from_days($days), @p[ 3 .. 5 ] );
+}
+
+sub calendar { return $_[0]->{calendar} || 'gregorian' }
 
 # Year, month, day, hour, minute and second for this object: in UTC, or
 # in the computer's time zone if the object was made with local => 1.
-sub _parts {
+sub _greg_parts {
     my $self = shift;
     return _parts_from_epoch( $self->{epoch} ) unless $self->{local};
     my $e = int( $self->{epoch} );
@@ -212,7 +290,7 @@ sub _hash_for {
     my $d = shift;
     my ( $year, $month, $day );
     if ( ref $d ) {
-        ( $year, $month, $day ) = $d->_parts;
+        ( $year, $month, $day ) = $d->_greg_parts;
     } else {
         my $epoch = defined $d ? $d : time;
         _check_epoch($epoch);
@@ -398,7 +476,7 @@ sub format {    # Like ddate(1), only almost completely differently.
 
     my $h     = _hash_for($self);
     my $tibbs = !defined $h->{season};
-    my ( $y, $m, $d ) = $self->_parts;
+    my ( $y, $m, $d ) = $self->_greg_parts;
     my $xday = _days_from_civil( 8661, 7, 5 ) - _days_from_civil( $y, $m, $d );
 
     my %field = (
@@ -534,8 +612,9 @@ The Wikipedia article on the L<Discordian
 calendar|https://en.wikipedia.org/wiki/Discordian_calendar> has more.
 
 This module turns a Gregorian date into the Discordian date, and back.
-It uses the Gregorian calendar for all years, including years before it
-was adopted, and it uses UTC. It needs only modules that come with Perl.
+By default it uses the Gregorian calendar for all years, including years
+before it was adopted, and it uses UTC. Both can be changed: see
+L</CALENDARS> and L</"TIME ZONES">. It needs only modules that come with Perl.
 
 I'm really not sure how this would ever be used, so if you actually use
 this, send me a note.
@@ -624,9 +703,16 @@ older spelling C<disco> works too.
 Add C<< local => 1 >> to an epoch time, or to nothing, to use the
 computer's time zone. See L</"TIME ZONES">.
 
+Add C<< calendar => 'julian' >> or C<< calendar => 'historical' >> to
+read and show dates in an older calendar. See L</CALENDARS>.
+
 =item is_local
 
 True if the object was made with C<< local => 1 >>.
+
+=item calendar
+
+The object's calendar: C<gregorian>, C<julian> or C<historical>.
 
 =item discordian
 
@@ -771,6 +857,42 @@ YOLD 3167 is not a leap year.
 The leap years are the Gregorian leap years: every year divisible by 4,
 except years divisible by 100 and not by 400.
 
+=head1 CALENDARS
+
+By default, dates are read and shown in the Gregorian calendar for all
+years, even before 1582 when it began. The C<ddate> command does the
+same. For older dates as people wrote them at the time, pass a
+C<calendar>:
+
+=over 4
+
+=item gregorian
+
+The default. The modern calendar, for every year.
+
+=item julian
+
+The older calendar, which has a leap year every four years. Julian
+October 14, 1066, the Battle of Hastings, is Gregorian October 20.
+
+=item historical
+
+Julian up to October 4, 1582, then Gregorian from October 15, 1582. The
+ten days between never happened, so they are an error.
+
+=back
+
+  my $hastings = Date::Discordian->new(
+      year => 1066, month => 10, day => 14, calendar => 'julian' );
+  print $hastings->discordian;    # Pungenday, Aftermath 1 YOLD 2232
+
+The calendar changes how C<year>, C<month> and C<day> read and show a
+date. It does not change the Discordian date: the same day is the same
+Discordian date in every calendar. The Discordian calendar follows the
+Gregorian one, so St. Tib's Day is Gregorian February 29, and Julian
+February 29 in a year like 1900 is an ordinary day. C<ical> and C<epoch>
+are always Gregorian and UTC.
+
 =head1 TIME ZONES
 
 By default everything is UTC. An epoch time names one instant, and the
@@ -851,8 +973,9 @@ are the things the module does not do:
 
 =item *
 
-Only the Gregorian calendar is used for input and output. Dates before
-October 1582 are not converted from the Julian calendar.
+The historical calendar switches on October 15, 1582, as Rome did.
+Britain and its colonies switched in 1752, and Russia in 1918. For those
+places, use C<< calendar => 'julian' >> for dates before their switch.
 
 =item *
 

@@ -20,3 +20,4 @@ t/12local.t
 t/13apostles.t
 t/14weekday-check.t
 t/15test-files.t
+t/16julian.t
