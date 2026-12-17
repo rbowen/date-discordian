@@ -7,6 +7,8 @@ WriteMakefile(
   'PREREQ_PM' => {
       'Carp'        => 0,
       'Exporter'    => 0,
+      'overload'    => 0,
+      'Scalar::Util' => 0,
       'Test::More'  => 0,
       'Time::Local' => 0,
   },

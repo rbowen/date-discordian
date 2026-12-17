@@ -24,3 +24,4 @@ t/16julian.t
 bin/pddate
 t/17pddate.t
 t/18datetime.t
+t/19overload.t

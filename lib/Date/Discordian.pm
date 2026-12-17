@@ -4,11 +4,23 @@ use warnings;
 use vars qw($VERSION @ISA @EXPORT @EXPORT_OK @SEASONS @DAYS @HOLYDAYS);
 require Exporter;
 use Carp;
+use Scalar::Util qw(blessed);
+
+# print $date gives the Discordian date. <, ==, sort and the rest compare
+# instants, with another Date::Discordian or anything that has
+# utc_rd_values, such as a DateTime. eq and cmp compare with a plain
+# string as text.
+use overload
+  '""'     => sub { $_[0]->discordian },
+  '<=>'    => \&_compare_instants,
+  'cmp'    => \&_compare_text,
+  'bool'   => sub { 1 },
+  fallback => 1;
 
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.13';
+$VERSION   = '2.14';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -261,6 +273,26 @@ sub utc_rd_values {
     my $secs = $whole % 86400;
     my $days = ( $whole - $secs ) / 86400;
     return ( $days + $RD_1970, $secs, $nanos );
+}
+
+sub _is_date { return blessed( $_[0] ) && $_[0]->can('utc_rd_values') }
+
+sub _compare_instants {
+    my ( $self, $other, $swapped ) = @_;
+    croak "Can only compare a Date::Discordian with another date object, not '"
+      . ( defined $other ? $other : 'undef' ) . "'"
+      unless _is_date($other);
+    my @a = $self->utc_rd_values;
+    my @b = $other->utc_rd_values;
+    my $r = $a[0] <=> $b[0] || $a[1] <=> $b[1] || ( $a[2] || 0 ) <=> ( $b[2] || 0 );
+    return $swapped ? -$r : $r;
+}
+
+sub _compare_text {
+    my ( $self, $other, $swapped ) = @_;
+    return _compare_instants(@_) if _is_date($other);
+    my $r = $self->discordian cmp( defined $other ? $other : '' );
+    return $swapped ? -$r : $r;
 }
 
 sub from_object {
@@ -640,6 +672,10 @@ Date::Discordian - Convert dates to and from the Discordian calendar
   # Your own layout, with the codes from ddate(1)
   print $date->format('%{%A, the %e of %B%}, %Y YOLD');
 
+  # Print and compare
+  print "Today is $date\n";
+  my @in_order = sort { $a <=> $b } @dates;
+
   # Other ways to make an object
   $date = Date::Discordian->new( epoch => time );
   $date = Date::Discordian->new( ical => '17760704Z' );
@@ -800,6 +836,9 @@ The date as a string, such as C<Setting Orange (Mungday), Chaos 5 YOLD
 
 The date in your own layout. See L</FORMATTING>.
 
+An object also prints as C<discordian> does, and compares with other
+dates. See L</"PRINTING AND COMPARING">.
+
 =item season
 
 One of Chaos, Discord, Confusion, Bureaucracy or Aftermath. Returns
@@ -910,6 +949,33 @@ X-Day is July 5, 8661. C<%X> is negative after it.
 
 The module differs from C<ddate> in two spellings: Prickle Prickle (not
 Prickle-Prickle) and Aftermath (not The Aftermath).
+
+=head1 PRINTING AND COMPARING
+
+A date object prints as its Discordian date:
+
+  my $date = Date::Discordian->new( ical => '20010105Z' );
+  print "Today is $date\n";
+  # Today is Setting Orange (Mungday), Chaos 5 YOLD 3167
+
+Dates compare as instants, with C<< < >>, C<< > >>, C<==>, C<< <=> >>
+and the rest, so they sort:
+
+  my @in_order = sort { $a <=> $b } @dates;
+  print "Not yet\n" if $date < $deadline;
+
+Noon is after midnight on the same day, so two dates on the same day are
+C<==> only if they are the same instant. The calendar and time zone of an
+object do not change its instant.
+
+A date also compares with any object that has C<utc_rd_values>, such as
+a L<DateTime>, in either order. Comparing with a number or a plain
+string with C<< < >> or C<==> is an error.
+
+C<eq>, C<ne> and C<cmp> compare two dates as instants too, but compare a
+date and a plain string as text:
+
+  print "Hail Eris\n" if $date eq 'Setting Orange (Mungday), Chaos 5 YOLD 3167';
 
 =head1 HOLYDAYS
 

@@ -134,3 +134,8 @@ Revision history for Perl extension Date::Discordian.
       not needed unless you use it.
     - Brought the documentation and README up to date with everything
       since 2.00, with a fuller SYNOPSIS and a DATETIME section.
+
+2.14  Sweetmorn, Aftermath 59 YOLD 3192
+    - A date prints as its Discordian date, and dates compare and sort
+      as instants with <, ==, <=> and the rest, also against DateTime.
+      eq and cmp with a plain string compare text.

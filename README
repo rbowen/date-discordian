@@ -20,6 +20,10 @@ SYNOPSIS
       # Your own layout, with the codes from ddate(1)
       print $date->format('%{%A, the %e of %B%}, %Y YOLD');
 
+      # Print and compare
+      print "Today is $date\n";
+      my @in_order = sort { $a <=> $b } @dates;
+
       # Other ways to make an object
       $date = Date::Discordian->new( epoch => time );
       $date = Date::Discordian->new( ical => '17760704Z' );
@@ -143,6 +147,9 @@ METHODS
     format( $string )
         The date in your own layout. See "FORMATTING".
 
+        An object also prints as "discordian" does, and compares with other
+        dates. See "PRINTING AND COMPARING".
+
     season
         One of Chaos, Discord, Confusion, Bureaucracy or Aftermath. Returns
         "undef" on St. Tib's Day.
@@ -233,6 +240,32 @@ FORMATTING
 
     The module differs from "ddate" in two spellings: Prickle Prickle (not
     Prickle-Prickle) and Aftermath (not The Aftermath).
+
+PRINTING AND COMPARING
+    A date object prints as its Discordian date:
+
+      my $date = Date::Discordian->new( ical => '20010105Z' );
+      print "Today is $date\n";
+      # Today is Setting Orange (Mungday), Chaos 5 YOLD 3167
+
+    Dates compare as instants, with "<", ">", "==", "<=>" and the rest, so
+    they sort:
+
+      my @in_order = sort { $a <=> $b } @dates;
+      print "Not yet\n" if $date < $deadline;
+
+    Noon is after midnight on the same day, so two dates on the same day are
+    "==" only if they are the same instant. The calendar and time zone of an
+    object do not change its instant.
+
+    A date also compares with any object that has "utc_rd_values", such as a
+    DateTime, in either order. Comparing with a number or a plain string
+    with "<" or "==" is an error.
+
+    "eq", "ne" and "cmp" compare two dates as instants too, but compare a
+    date and a plain string as text:
+
+      print "Hail Eris\n" if $date eq 'Setting Orange (Mungday), Chaos 5 YOLD 3167';
 
 HOLYDAYS
     Each season has two holydays. Day 5 is an Apostle holyday, for the
