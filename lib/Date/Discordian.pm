@@ -69,6 +69,7 @@ sub discordian {    # Not to be confused with sub genius.
 sub to_discordian {    # Be careful. It's hard to get back.
     my $datetime = shift;
     $datetime = time unless defined $datetime;
+    _check_epoch($datetime);
     my $d = Date::ICal->new( epoch => $datetime );
 
     my $discohash = discohash( $d->year, $d->month, $d->day );
@@ -77,11 +78,19 @@ sub to_discordian {    # Be careful. It's hard to get back.
 
 memoize('discohash');
 
+# Dies unless the argument looks like a number of seconds.
+sub _check_epoch {
+    my $e = shift;
+    croak "Not an epoch time: '$e'" unless $e =~ /^-?\d+(?:\.\d+)?$/;
+}
+
 # Returns the discohash for an object, or for an epoch time (default now).
 sub _hash_for {
     my $d = shift;
     unless ( ref $d ) {
-        $d = Date::ICal->new( epoch => defined $d ? $d : time );
+        $d = time unless defined $d;
+        _check_epoch($d);
+        $d = Date::ICal->new( epoch => $d );
     }
     return discohash( $d->year, $d->month, $d->day );
 }
@@ -167,9 +176,13 @@ sub inverse_discordian {    # Sounds like a wrestling hold.
 # sub from_discordian {{{
 
 sub from_discordian {    # You only think it's possible.
-    my $discordian = shift;
+    my $input = shift;
     my $epoch;
 
+    croak "No Discordian date given"
+      unless defined $input && $input =~ /\S/;
+
+    my $discordian = $input;
     for ($discordian) {
 
         # The day does not really matter ...
@@ -179,23 +192,23 @@ sub from_discordian {    # You only think it's possible.
         s/\s+/ /g;
         s/\(.*?\)//;     # Holydays
         s/^\s+//;
+        s/\s+$//;
     }
 
     # Special case - St. Tibb's Day
-    if ( $discordian =~ /st\.? tibb'?s day/i ) {
-        $discordian =~ m/(\d{4})/;
-        my $year = $1;
-        my $yold = $year;
-        $year -= 1166;
+    if ( $discordian =~ /^st\.? tibb'?s day\s+(\d+)$/i ) {
+        my $yold = $1;
+        my $year = $yold - 1166;
         croak "St. Tibb's Day does not exist in YOLD $yold (not a leap year)"
           unless Date::Leapyear::isleap($year);
         $epoch = timegm( 0, 0, 0, 29, 1, $year );
     } else {
 
         # With any luck, we now have "season day year"
-        my ( $season, $day, $year ) = split / /, $discordian;
-        $year -= 1166;
-        $season = lc($season);
+        my ( $season, $day, $year, @extra ) = split / /, $discordian;
+        croak "Not a Discordian date: '$input'"
+          unless defined $year && !@extra && $day =~ /^\d+$/ && $year =~ /^\d+$/;
+
         my %seasons = (
             chaos       => 0,
             discord     => 1,
@@ -203,7 +216,13 @@ sub from_discordian {    # You only think it's possible.
             bureaucracy => 3,
             aftermath   => 4
         );
-        my $doy = $seasons{$season} * 73 + $day;
+        croak "Unknown season '$season' in '$input'"
+          unless exists $seasons{ lc $season };
+        croak "Day $day is out of range 1..73 in '$input'"
+          unless $day >= 1 && $day <= 73;
+
+        $year -= 1166;
+        my $doy = $seasons{ lc $season } * 73 + $day;
         $doy++ if ( $doy >= 60 && Date::Leapyear::isleap($year) );
         $epoch = ( $doy - 1 ) * 86400 + timegm( 0, 0, 0, 1, 0, $year );
     }

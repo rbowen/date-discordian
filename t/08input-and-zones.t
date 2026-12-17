@@ -52,8 +52,7 @@ is( inverse_discordian('Sweetmorn Chaos 1 3166'),       $jan1, 'no commas or YOL
 is( inverse_discordian('  Chaos   1   YOLD   3166  '),  $jan1, 'extra spaces' );
 
 # --- Bad input ---
-# Each of these is not a Discordian date. The module should refuse them
-# with an error. Today it returns a made-up date instead.
+# Each of these is not a Discordian date, and the module refuses it.
 my @bad = (
     [ ''                       => 'empty string' ],
     [ 'garbage'                => 'not a date' ],
@@ -64,27 +63,33 @@ my @bad = (
     [ 'Chaos five YOLD 3166'   => 'day is a word' ],
     [ 'Frobnitz 5 YOLD 3166'   => 'no such season' ],
     [ 'Chaos 5'                => 'no year' ],
+    [ 'Chaos 5 YOLD 3166 now'  => 'extra words' ],
+    [ undef                    => 'undef' ],
+    [ "St. Tibb's Day"         => "St. Tibb's Day with no year" ],
     [ 'Chaos 5 YOLD abc'       => 'year is a word' ],
 );
 
-TODO: {
-    local $TODO = 'bad input returns a made-up date instead of an error';
+{
     for my $case (@bad) {
         my ( $input, $why ) = @$case;
         my @warnings;
         local $SIG{__WARN__} = sub { push @warnings, @_ };
         my $result = eval { inverse_discordian($input) };
-        ok( $@ && !defined $result, "refused: '$input' ($why)" );
+        ok( $@ && !defined $result, "refused: " . ( $input // 'undef' ) . " ($why)" );
+        is_deeply( \@warnings, [], '  and with no warnings' );
     }
 }
 
 # --- Bad epoch values ---
-TODO: {
-    local $TODO = 'a non-numeric epoch is treated as 0 with only a warning';
+{
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
     my $result = eval { discordian('abc') };
-    ok( $@, 'a non-numeric epoch is refused' );
+    like( $@, qr/Not an epoch time/, 'a non-numeric epoch is refused' );
+    eval { Date::Discordian->new( discordian => 'garbage' ) };
+    ok( $@, 'new() refuses a bad discordian string' );
+    eval { Date::Discordian::season('abc') };
+    like( $@, qr/Not an epoch time/, 'season() refuses a non-numeric epoch' );
 }
 
 done_testing();
