@@ -101,4 +101,13 @@ is( Date::Discordian::discoday($zaraday), 'Prickle Prickle', 'discoday($epoch)' 
 is( Date::Discordian::yold($zaraday), 3166, 'yold($epoch)' );
 is( Date::Discordian::season($tibbs), undef, "season(St. Tibb's Day epoch)" );
 
+# St. Tibb's Day in a year that is not a leap year is an error.
+for my $yold ( 3167, 3066, 3266 ) {
+    eval { inverse_discordian("St. Tibb's Day YOLD $yold") };
+    like( $@, qr/St\. Tibb's Day does not exist in YOLD $yold/,
+        "St. Tibb's Day YOLD $yold is refused" );
+}
+eval { Date::Discordian->new( discordian => "St. Tibb's Day YOLD 3167" ) };
+like( $@, qr/does not exist/, 'new() refuses it too' );
+
 done_testing();

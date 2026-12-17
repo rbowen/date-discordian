@@ -7,6 +7,7 @@ use Time::Local;
 use Date::Leapyear qw();
 use Date::ICal;
 use Memoize;
+use Carp;
 
 @ISA       = qw(Exporter Date::ICal);
 @EXPORT    = qw( discordian inverse_discordian );
@@ -184,7 +185,10 @@ sub from_discordian {    # You only think it's possible.
     if ( $discordian =~ /st\.? tibb'?s day/i ) {
         $discordian =~ m/(\d{4})/;
         my $year = $1;
+        my $yold = $year;
         $year -= 1166;
+        croak "St. Tibb's Day does not exist in YOLD $yold (not a leap year)"
+          unless Date::Leapyear::isleap($year);
         $epoch = timegm( 0, 0, 0, 29, 1, $year );
     } else {
 
