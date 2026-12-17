@@ -55,7 +55,7 @@ is( inverse_discordian('Setting Orange (Mungday), Chaos 5 YOLD 3167'),
 is( inverse_discordian('Setting Orange (Mungoday), Chaos 5 YOLD 3167'),
     timegm( 0, 0, 0, 5, 0, 2001 ), 'the old spelling Mungoday still parses' );
 is(
-    inverse_discordian('Prickle Prickle (Afflux), Aftermath 50 YOLD 3166'),
+    inverse_discordian('Boomtime (Afflux), Aftermath 50 YOLD 3166'),
     timegm( 0, 0, 0, 8, 11, 2000 ),
     'Afflux in a leap year parses back to Dec 8, 2000'
 );

@@ -9,7 +9,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.07';
+$VERSION   = '2.08';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -308,10 +308,14 @@ sub from_discordian {    # You only think it's possible.
       unless defined $input && $input =~ /\S/;
 
     my $discordian = $input;
-    for ($discordian) {
 
-        # The day does not really matter ...
-        s/sweetmorn|boomtime|setting orange|prickle prickle|pungenday//i;
+    # The weekday and holyday are optional, but if given they must be right.
+    my ($weekday) =
+      $discordian =~ /(sweetmorn|boomtime|setting orange|prickle[ -]prickle|pungenday)/i;
+    my ($holyname) = $discordian =~ /\(\s*([^)]*?)\s*\)/;
+
+    for ($discordian) {
+        s/sweetmorn|boomtime|setting orange|prickle[ -]prickle|pungenday//i;
         s/,//g;
         s/YOLD//i;
         s/\s+/ /g;
@@ -343,6 +347,23 @@ sub from_discordian {    # You only think it's possible.
         my $doy = $SEASON_NUMBER{ lc $season } * 73 + $day;
         $doy++ if ( $doy >= 60 && _isleap($year) );
         $epoch = ( _days_from_civil( $year, 1, 1 ) + $doy - 1 ) * 86400;
+    }
+
+    my $h = discohash( ( _parts_from_epoch($epoch) )[ 0 .. 2 ] );
+    if ( defined $weekday ) {
+        ( my $want = lc $weekday ) =~ s/-/ /;
+        croak "St. Tib's Day has no weekday, but '$input' names one"
+          unless defined $h->{discoday};
+        croak "'$input' is a $h->{discoday}, not a $weekday"
+          unless lc $h->{discoday} eq $want;
+    }
+    if ( defined $holyname ) {
+        my $want = lc $holyname;
+        $want = 'mungday' if $want eq 'mungoday';    # the old spelling
+        croak "'$input' is not a holyday, but names $holyname"
+          unless defined $h->{holyday};
+        croak "'$input' is $h->{holyday}, not $holyname"
+          unless lc $h->{holyday} eq $want;
     }
 
     return $epoch;
@@ -548,9 +569,11 @@ Any combination of upper and lower case.
 
 =item *
 
-A missing weekday, comma, C<YOLD>, or holyday in parentheses. The weekday
-is not checked against the date, so C<'Boomtime, Chaos 1 YOLD 3166'> is
-read as Chaos 1.
+A missing weekday, comma, C<YOLD>, or holyday in parentheses. A weekday
+or holyday that is given must be right for the date, so
+C<'Boomtime, Chaos 1 YOLD 3166'> is an error: Chaos 1 is a Sweetmorn.
+C<ddate>'s spelling C<Prickle-Prickle> and the old spelling C<Mungoday>
+are accepted.
 
 =item *
 
@@ -788,6 +811,11 @@ An empty string, C<undef>, or text that is not a Discordian date.
 =item *
 
 An unknown season, or a day outside 1 to 73.
+
+=item *
+
+A weekday or holyday that does not match the date. This includes any
+weekday on St. Tib's Day.
 
 =item *
 

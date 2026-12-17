@@ -60,9 +60,11 @@ FUNCTIONS
 
         *   Any combination of upper and lower case.
 
-        *   A missing weekday, comma, "YOLD", or holyday in parentheses. The
-            weekday is not checked against the date, so 'Boomtime, Chaos 1
-            YOLD 3166' is read as Chaos 1.
+        *   A missing weekday, comma, "YOLD", or holyday in parentheses. A
+            weekday or holyday that is given must be right for the date, so
+            'Boomtime, Chaos 1 YOLD 3166' is an error: Chaos 1 is a
+            Sweetmorn. "ddate"'s spelling "Prickle-Prickle" and the old
+            spelling "Mungoday" are accepted.
 
         *   Extra spaces.
 
@@ -241,6 +243,9 @@ ERRORS
     *   An empty string, "undef", or text that is not a Discordian date.
 
     *   An unknown season, or a day outside 1 to 73.
+
+    *   A weekday or holyday that does not match the date. This includes any
+        weekday on St. Tib's Day.
 
     *   A date with no year, or with extra words.
 
