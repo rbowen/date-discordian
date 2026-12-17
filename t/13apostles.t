@@ -52,10 +52,10 @@ my $plain = on( 2001, 1, 6 );
 is( $plain->apostle, 'Hung Mung', 'ordinary day: apostle' );
 is( $plain->holyday_type, undef, 'ordinary day: no holyday type' );
 
-# St. Tibb's Day has no season, so no apostle
+# St. Tib's Day has no season, so no apostle
 my $tibbs = on( 2000, 2, 29 );
-is( $tibbs->apostle,      undef, "St. Tibb's Day: no apostle" );
-is( $tibbs->holyday_type, undef, "St. Tibb's Day: no holyday type" );
+is( $tibbs->apostle,      undef, "St. Tib's Day: no apostle" );
+is( $tibbs->holyday_type, undef, "St. Tib's Day: no holyday type" );
 
 # Plain functions with an epoch time, like the other accessors
 my $zaraday = timegm( 0, 0, 0, 12, 7, 2000 );

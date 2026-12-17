@@ -67,12 +67,12 @@ in_zone(
 );
 ok( !Date::Discordian->new( epoch => $epoch )->is_local, 'is_local is false by default' );
 
-# --- Holydays and St. Tibb's Day move with the zone ---
+# --- Holydays and St. Tib's Day move with the zone ---
 # 2000-03-01 03:00 UTC is still Feb 29 in Kentucky.
 my $after_tibbs = timegm( 0, 0, 3, 1, 2, 2000 );
 is( in_zone( 'America/Kentucky/Louisville',
         sub { Date::Discordian->new( epoch => $after_tibbs, local => 1 )->discordian } ),
-    "St. Tibb's Day YOLD 3166", "St. Tibb's Day in Kentucky" );
+    "St. Tib's Day YOLD 3166", "St. Tib's Day in Kentucky" );
 is( Date::Discordian->new( epoch => $after_tibbs )->discordian,
     'Setting Orange, Chaos 60 YOLD 3166', 'Chaos 60 in UTC' );
 

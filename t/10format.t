@@ -46,12 +46,12 @@ is( on( 2001, 1, 22 )->format('%e'), '22nd', '22nd' );
 is( $holy->format('Today%N is a holyday: %H'), 'Today is a holyday: Mungday', '%N on a holyday' );
 is( $plain->format('Today%N is a holyday: %H'), 'Today', '%N on an ordinary day' );
 
-# --- St. Tibb's Day ---
-is( $tibbs->format('%{%A, %e of %B%}, %Y'), "St. Tibb's Day, 3166", '%{ %} on St. Tibb\'s Day' );
+# --- St. Tib's Day ---
+is( $tibbs->format('%{%A, %e of %B%}, %Y'), "St. Tib's Day, 3166", '%{ %} on St. Tib\'s Day' );
 is( $plain->format('%{%A, %e of %B%}, %Y'), 'Sweetmorn, 6th of Chaos, 3167', '%{ %} on another day' );
-is( $tibbs->format('[%A][%B][%d][%H]'), '[][][][]', 'codes are empty on St. Tibb\'s Day' );
-is( $tibbs->format('%Y'), '3166', '%Y on St. Tibb\'s Day' );
-is( $tibbs->format('%{x%}%{y%}'), "St. Tibb's DaySt. Tibb's Day", 'two groups' );
+is( $tibbs->format('[%A][%B][%d][%H]'), '[][][][]', 'codes are empty on St. Tib\'s Day' );
+is( $tibbs->format('%Y'), '3166', '%Y on St. Tib\'s Day' );
+is( $tibbs->format('%{x%}%{y%}'), "St. Tib's DaySt. Tib's Day", 'two groups' );
 
 # --- X-Day, July 5, 8661 ---
 is( on( 8661, 7, 5 )->format('%X'), '0',  'X-Day itself' );
@@ -90,11 +90,11 @@ SKIP: {
             close $fh;
             $theirs =~ s/\n\z//;
 
-            if ( $mine->format('%{%A%}') eq "St. Tibb's Day" ) {
+            if ( $mine->format('%{%A%}') eq "St. Tib's Day" ) {
 
                 # ddate prints St. Tib's Day, and its own idea of the other codes
                 $theirs = ddate_tibbs( $ddate, $d, $m + 1, $y + 1900 );
-                is( $theirs, "St. Tib's Day", "$year: ddate also sees St. Tibb's Day" );
+                is( $theirs, "St. Tib's Day", "$year: ddate also sees St. Tib's Day" );
                 next;
             }
             # ddate spells two names differently

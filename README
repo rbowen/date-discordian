@@ -32,9 +32,9 @@ DESCRIPTION
     Prickle and Setting Orange. The year count is called YOLD, Year of Our
     Lady of Discord, and equals the Gregorian year plus 1166. The calendar
     has 365 days, so it lines up with the Gregorian calendar day for day,
-    except in leap years (see "ST. TIBB'S DAY"). The Wikipedia article on
-    the Discordian calendar
-    <https://en.wikipedia.org/wiki/Discordian_calendar> has more.
+    except in leap years (see "ST. TIB'S DAY"). The Wikipedia article on the
+    Discordian calendar <https://en.wikipedia.org/wiki/Discordian_calendar>
+    has more.
 
     This module turns a Gregorian date into the Discordian date, and back.
     It uses the Gregorian calendar for all years, including years before it
@@ -106,11 +106,11 @@ METHODS
 
     season
         One of Chaos, Discord, Confusion, Bureaucracy or Aftermath. Returns
-        "undef" on St. Tibb's Day.
+        "undef" on St. Tib's Day.
 
     discoday
         The weekday: Sweetmorn, Boomtime, Pungenday, Prickle Prickle or
-        Setting Orange. Returns "undef" on St. Tibb's Day.
+        Setting Orange. Returns "undef" on St. Tib's Day.
 
     yold
         The year, as a number.
@@ -125,7 +125,7 @@ METHODS
 
     apostle
         The patron apostle of the season, on every day of it. Returns
-        "undef" on St. Tibb's Day, which has no season.
+        "undef" on St. Tib's Day, which has no season.
 
     epoch, ical, year, month, day, hour, minute, second
         The same moment as a Gregorian date, in UTC, or in local time for a
@@ -158,7 +158,7 @@ FORMATTING
     Two codes change what is printed:
 
     %{ ... %}
-        On St. Tibb's Day, everything between them becomes "St. Tibb's Day".
+        On St. Tib's Day, everything between them becomes "St. Tib's Day".
         On other days they print nothing and the text between them is
         printed as usual.
 
@@ -169,15 +169,14 @@ FORMATTING
       # Today is Setting Orange, the 5th of Chaos, 3167.
       # Celebrate Mungday
 
-    On St. Tibb's Day, the weekday, season, day and holyday codes print
+    On St. Tib's Day, the weekday, season, day and holyday codes print
     nothing. An unknown code, or a "%" at the end of the string, is an
     error.
 
     X-Day is July 5, 8661. %X is negative after it.
 
     The module differs from "ddate" in three spellings: Prickle Prickle (not
-    Prickle-Prickle), Aftermath (not The Aftermath), and St. Tibb's Day (not
-    St. Tib's Day).
+    Prickle-Prickle) and Aftermath (not The Aftermath).
 
 HOLYDAYS
     Each season has two holydays. Day 5 is an Apostle holyday, for the
@@ -193,12 +192,12 @@ HOLYDAYS
     The Gregorian dates are the same in leap years. "holyday_type" tells the
     two kinds apart, and "apostle" names the patron.
 
-ST. TIBB'S DAY
-    In a leap year, the extra day is St. Tibb's Day, February 29. It sits
+ST. TIB'S DAY
+    In a leap year, the extra day is St. Tib's Day, February 29. It sits
     between Chaos 59 and Chaos 60. It belongs to no season and no week, and
     it is not a holyday. The module treats it like this:
 
-    *   "discordian()" returns "St. Tibb's Day YOLD 3166", with no weekday.
+    *   "discordian()" returns "St. Tib's Day YOLD 3166", with no weekday.
 
     *   "season" and "discoday" return "undef".
 
@@ -207,8 +206,8 @@ ST. TIBB'S DAY
     *   The day after it is Setting Orange, Chaos 60, and the weekday cycle
         continues from there.
 
-    *   "inverse_discordian("St. Tibb's Day YOLD 3167")" is an error,
-        because YOLD 3167 is not a leap year.
+    *   "inverse_discordian("St. Tib's Day YOLD 3167")" is an error, because
+        YOLD 3167 is not a leap year.
 
     The leap years are the Gregorian leap years: every year divisible by 4,
     except years divisible by 100 and not by 400.
@@ -245,7 +244,7 @@ ERRORS
 
     *   A date with no year, or with extra words.
 
-    *   St. Tibb's Day in a year that is not a leap year.
+    *   St. Tib's Day in a year that is not a leap year.
 
     *   An epoch time that is not a number.
 

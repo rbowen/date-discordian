@@ -12,7 +12,7 @@ is(
     "February 28, 2000"
 );
 
-is( discordian(951800400), "St. Tibb's Day YOLD 3166", "February 29, 2000" );
+is( discordian(951800400), "St. Tib's Day YOLD 3166", "February 29, 2000" );
 
 is(
     discordian(966108845),

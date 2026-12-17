@@ -9,7 +9,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.06';
+$VERSION   = '2.07';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -237,7 +237,7 @@ sub discohash {    # Is that something you smoke at a disco?
         } elsif ( $yday == 60 ) {
 
             # leap day!
-            $datestring = "St. Tibb's Day";
+            $datestring = "St. Tib's Day";
             $tibbs      = 1;
         } else {
 
@@ -279,7 +279,7 @@ sub discohash {    # Is that something you smoke at a disco?
         discoday  => $DAYS[ $dow - 1 ],
     };
 
-    # St. Tibb's Day belongs to no season, no week and no holyday.
+    # St. Tib's Day belongs to no season, no week and no holyday.
     if ($tibbs) {
         @$discohash{qw(season seasonday discoday holyday)} = (undef) x 4;
     }
@@ -320,11 +320,11 @@ sub from_discordian {    # You only think it's possible.
         s/\s+$//;
     }
 
-    # Special case - St. Tibb's Day
-    if ( $discordian =~ /^st\.? tibb'?s day\s+(\d+)$/i ) {
+    # Special case - St. Tib's Day
+    if ( $discordian =~ /^st\.? tibb?'?s day\s+(\d+)$/i ) {
         my $yold = $1;
         my $year = $yold - 1166;
-        croak "St. Tibb's Day does not exist in YOLD $yold (not a leap year)"
+        croak "St. Tib's Day does not exist in YOLD $yold (not a leap year)"
           unless _isleap($year);
         $epoch = _days_from_civil( $year, 2, 29 ) * 86400;
     } else {
@@ -405,9 +405,9 @@ sub format {    # Like ddate(1), only almost completely differently.
             $out .= $2 unless $skipping;
         } elsif ( $1 eq '{' ) {
 
-            # On St. Tibb's Day, everything up to %} becomes its name.
+            # On St. Tib's Day, everything up to %} becomes its name.
             if ($tibbs) {
-                $out .= "St. Tibb's Day";
+                $out .= "St. Tib's Day";
                 $skipping = 1;
             }
         } elsif ( $1 eq '}' ) {
@@ -509,7 +509,7 @@ Aftermath. A week has five days: Sweetmorn, Boomtime, Pungenday, Prickle
 Prickle and Setting Orange. The year count is called YOLD, Year of Our
 Lady of Discord, and equals the Gregorian year plus 1166. The calendar
 has 365 days, so it lines up with the Gregorian calendar day for day,
-except in leap years (see L</"ST. TIBB'S DAY">).
+except in leap years (see L</"ST. TIB'S DAY">).
 The Wikipedia article on the L<Discordian
 calendar|https://en.wikipedia.org/wiki/Discordian_calendar> has more.
 
@@ -613,12 +613,12 @@ The date as a string.
 =item season
 
 One of Chaos, Discord, Confusion, Bureaucracy or Aftermath. Returns
-C<undef> on St. Tibb's Day.
+C<undef> on St. Tib's Day.
 
 =item discoday
 
 The weekday: Sweetmorn, Boomtime, Pungenday, Prickle Prickle or Setting
-Orange. Returns C<undef> on St. Tibb's Day.
+Orange. Returns C<undef> on St. Tib's Day.
 
 =item yold
 
@@ -636,7 +636,7 @@ C<apostle> on an Apostle holyday (day 5), C<season> on a Season holyday
 =item apostle
 
 The patron apostle of the season, on every day of it. Returns C<undef>
-on St. Tibb's Day, which has no season.
+on St. Tib's Day, which has no season.
 
 =item epoch, ical, year, month, day, hour, minute, second
 
@@ -676,7 +676,7 @@ Two codes change what is printed:
 
 =item %{ ... %}
 
-On St. Tibb's Day, everything between them becomes C<St. Tibb's Day>. On
+On St. Tib's Day, everything between them becomes C<St. Tib's Day>. On
 other days they print nothing and the text between them is printed as
 usual.
 
@@ -691,14 +691,13 @@ Stops the output here unless the day is a holyday.
   # Today is Setting Orange, the 5th of Chaos, 3167.
   # Celebrate Mungday
 
-On St. Tibb's Day, the weekday, season, day and holyday codes print
+On St. Tib's Day, the weekday, season, day and holyday codes print
 nothing. An unknown code, or a C<%> at the end of the string, is an error.
 
 X-Day is July 5, 8661. C<%X> is negative after it.
 
 The module differs from C<ddate> in three spellings: Prickle Prickle (not
-Prickle-Prickle), Aftermath (not The Aftermath), and St. Tibb's Day (not
-St. Tib's Day).
+Prickle-Prickle) and Aftermath (not The Aftermath).
 
 =head1 HOLYDAYS
 
@@ -715,9 +714,9 @@ season's patron apostle. Day 50 is a Season holyday.
 The Gregorian dates are the same in leap years. C<holyday_type> tells
 the two kinds apart, and C<apostle> names the patron.
 
-=head1 ST. TIBB'S DAY
+=head1 ST. TIB'S DAY
 
-In a leap year, the extra day is St. Tibb's Day, February 29. It sits
+In a leap year, the extra day is St. Tib's Day, February 29. It sits
 between Chaos 59 and Chaos 60. It belongs to no season and no week, and
 it is not a holyday. The module treats it like this:
 
@@ -725,7 +724,7 @@ it is not a holyday. The module treats it like this:
 
 =item *
 
-C<discordian()> returns C<St. Tibb's Day YOLD 3166>, with no weekday.
+C<discordian()> returns C<St. Tib's Day YOLD 3166>, with no weekday.
 
 =item *
 
@@ -742,7 +741,7 @@ continues from there.
 
 =item *
 
-C<inverse_discordian("St. Tibb's Day YOLD 3167")> is an error, because
+C<inverse_discordian("St. Tib's Day YOLD 3167")> is an error, because
 YOLD 3167 is not a leap year.
 
 =back
@@ -796,7 +795,7 @@ A date with no year, or with extra words.
 
 =item *
 
-St. Tibb's Day in a year that is not a leap year.
+St. Tib's Day in a year that is not a leap year.
 
 =item *
 

@@ -31,11 +31,11 @@ for my $year (@years) {
         push @bad_roundtrip, "$epoch -> '$disco' -> $back" if $back != $epoch;
 
         # Expected string, built independently of the module's arithmetic.
-        # Day 60 of a leap year is St. Tibb's Day: no weekday, and the
+        # Day 60 of a leap year is St. Tib's Day: no weekday, and the
         # season and weekday counters do not advance.
         my $expected;
         if ( $is_leap && $i == 59 ) {
-            $expected = "St. Tibb's Day YOLD " . ( $year + 1166 );
+            $expected = "St. Tib's Day YOLD " . ( $year + 1166 );
         } else {
             # Holyday names in parentheses are checked in other tests.
             ( my $got = $disco ) =~ s/ \([^)]*\)//;

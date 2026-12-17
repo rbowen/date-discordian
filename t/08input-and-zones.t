@@ -65,7 +65,7 @@ my @bad = (
     [ 'Chaos 5'                => 'no year' ],
     [ 'Chaos 5 YOLD 3166 now'  => 'extra words' ],
     [ undef                    => 'undef' ],
-    [ "St. Tibb's Day"         => "St. Tibb's Day with no year" ],
+    [ "St. Tib's Day"         => "St. Tib's Day with no year" ],
     [ 'Chaos 5 YOLD abc'       => 'year is a word' ],
 );
 
