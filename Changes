@@ -85,3 +85,6 @@ Revision history for Perl extension Date::Discordian.
       %H %Y %X %n %t %% %. %N and %{ %}.
     - Tests check format() against ddate(1), when it is installed, for
       every day of 1900, 2000, 2001 and 2100.
+
+2.02  Sweetmorn, Aftermath 59 YOLD 3192
+    - Relicensed under the Apache License, Version 2.0.

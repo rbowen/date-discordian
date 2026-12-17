@@ -11,4 +11,5 @@ WriteMakefile(
       'Time::Local' => 0,
   },
   'VERSION_FROM' => 'lib/Date/Discordian.pm',    # finds $VERSION
+  'LICENSE'      => 'apache_2_0',
 );
