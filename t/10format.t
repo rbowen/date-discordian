@@ -11,7 +11,7 @@ sub on {
 }
 
 my $plain = on( 2001, 1, 6 );    # Sweetmorn, Chaos 6, 3167
-my $holy  = on( 2001, 1, 5 );    # Setting Orange (Mungoday), Chaos 5
+my $holy  = on( 2001, 1, 5 );    # Setting Orange (Mungday), Chaos 5
 my $tibbs = on( 2000, 2, 29 );
 
 # --- Each code ---
@@ -23,7 +23,7 @@ is( $plain->format('%d'), '6',         '%d' );
 is( $plain->format('%e'), '6th',       '%e' );
 is( $plain->format('%Y'), '3167',      '%Y' );
 is( $plain->format('%H'), '',          '%H on an ordinary day is empty' );
-is( $holy->format('%H'),  'Mungoday',  '%H on a holyday' );
+is( $holy->format('%H'),  'Mungday',  '%H on a holyday' );
 is( $plain->format('a%nb%tc'), "a\nb\tc", '%n and %t' );
 is( $plain->format('100%%'), '100%',   '%%' );
 is( $plain->format('%.'), 'Or is it?', '%.' );
@@ -43,7 +43,7 @@ is( on( 2001, 3, 14 )->format('%e'), '73rd', '73rd' );
 is( on( 2001, 1, 22 )->format('%e'), '22nd', '22nd' );
 
 # --- %N: the rest is printed only on a holyday ---
-is( $holy->format('Today%N is a holyday: %H'), 'Today is a holyday: Mungoday', '%N on a holyday' );
+is( $holy->format('Today%N is a holyday: %H'), 'Today is a holyday: Mungday', '%N on a holyday' );
 is( $plain->format('Today%N is a holyday: %H'), 'Today', '%N on an ordinary day' );
 
 # --- St. Tibb's Day ---
@@ -76,7 +76,6 @@ my ($ddate) = grep { -x $_ } map { "$_/ddate" } split /:/, $ENV{PATH} || '';
 SKIP: {
     skip 'ddate is not installed', 8 unless $ddate;
 
-    my %same_name = ( Mungday => 'Mungoday' );
     my $fmt = '%A|%a|%B|%b|%d|%e|%Y|%N%H';
 
     for my $year ( 2001, 2000, 1900, 2100 ) {
@@ -101,7 +100,6 @@ SKIP: {
             # ddate spells two names differently
             $theirs =~ s/Prickle-Prickle/Prickle Prickle/;
             $theirs =~ s/The Aftermath/Aftermath/;
-            $theirs =~ s/^(.*\|)(\w+)$/$1 . ( $same_name{$2} || $2 )/e;
             my $got = $mine->format($fmt);
             push @$mismatch, "$d/" . ( $m + 1 ) . ": mine '$got', ddate '$theirs'"
               if $got ne $theirs;

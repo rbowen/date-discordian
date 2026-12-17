@@ -33,7 +33,7 @@ is( Date::Discordian->new( epoch => -0.5 )->second, 59, '-0.5 seconds' );
 
 # Dates far outside the Unix epoch
 is( Date::Discordian->new( ical => '10660105Z' )->discordian,
-    'Setting Orange (Mungoday), Chaos 5 YOLD 2232', 'Jan 5, 1066' );
+    'Setting Orange (Mungday), Chaos 5 YOLD 2232', 'Jan 5, 1066' );
 is( Date::Discordian->new( ical => '99991231Z' )->ical, '99991231Z', 'year 9999' );
 
 done_testing();

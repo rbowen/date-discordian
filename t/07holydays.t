@@ -11,7 +11,7 @@ use Date::Discordian;
 # Chaos 5 and Chaos 50 come after Jan 1 but before Feb 29, so they are
 # the same too.
 my @holydays = (
-    [ 'Mungoday',  'Chaos',       5,  1,  5 ],
+    [ 'Mungday',  'Chaos',       5,  1,  5 ],
     [ 'Chaoflux',  'Chaos',       50, 2,  19 ],
     [ 'Mojoday',   'Discord',     5,  3,  19 ],
     [ 'Discoflux', 'Discord',     50, 5,  3 ],
@@ -50,8 +50,10 @@ for my $year ( 2001, 2000 ) {
 }
 
 # --- Holydays survive the trip back ---
+is( inverse_discordian('Setting Orange (Mungday), Chaos 5 YOLD 3167'),
+    timegm( 0, 0, 0, 5, 0, 2001 ), 'Mungday parses back to Jan 5, 2001' );
 is( inverse_discordian('Setting Orange (Mungoday), Chaos 5 YOLD 3167'),
-    timegm( 0, 0, 0, 5, 0, 2001 ), 'Mungoday parses back to Jan 5, 2001' );
+    timegm( 0, 0, 0, 5, 0, 2001 ), 'the old spelling Mungoday still parses' );
 is(
     inverse_discordian('Prickle Prickle (Afflux), Aftermath 50 YOLD 3166'),
     timegm( 0, 0, 0, 8, 11, 2000 ),

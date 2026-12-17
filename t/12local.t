@@ -76,11 +76,11 @@ is( in_zone( 'America/Kentucky/Louisville',
 is( Date::Discordian->new( epoch => $after_tibbs )->discordian,
     'Setting Orange, Chaos 60 YOLD 3166', 'Chaos 60 in UTC' );
 
-# 2001-01-06 03:00 UTC is still Mungoday (Jan 5) in Kentucky.
+# 2001-01-06 03:00 UTC is still Mungday (Jan 5) in Kentucky.
 my $after_mungo = timegm( 0, 0, 3, 6, 0, 2001 );
 is( in_zone( 'America/Kentucky/Louisville',
         sub { Date::Discordian->new( epoch => $after_mungo, local => 1 )->holyday } ),
-    'Mungoday', 'Mungoday in Kentucky' );
+    'Mungday', 'Mungday in Kentucky' );
 is( Date::Discordian->new( epoch => $after_mungo )->holyday, undef, 'not a holyday in UTC' );
 
 # --- Daylight saving time: both sides of the change agree with localtime ---

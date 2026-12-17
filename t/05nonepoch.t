@@ -16,7 +16,7 @@ is(
 $d = Date::Discordian->new( ical => '10660105Z' );
 is(
     $d->discordian,
-    'Setting Orange (Mungoday), Chaos 5 YOLD 2232',
+    'Setting Orange (Mungday), Chaos 5 YOLD 2232',
     "Battle of Hastings"
 );
 

@@ -9,14 +9,14 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.04';
+$VERSION   = '2.05';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
   ( 'Sweetmorn', 'Boomtime', 'Pungenday', 'Prickle Prickle', 'Setting Orange' );
 
 @HOLYDAYS = (
-    [ 'Mungoday', 'Chaoflux' ],
+    [ 'Mungday', 'Chaoflux' ],
     [ 'Mojoday',  'Discoflux' ],
     [ 'Syaday',   'Confuflux' ],
     [ 'Zaraday',  'Bureflux' ],
@@ -662,7 +662,7 @@ codes follow the Unix C<ddate> command:
   %b   short season         Chs
   %d   day of the season    23
   %e   day, as an ordinal   23rd
-  %H   holyday, if any      Mungoday
+  %H   holyday, if any      Mungday
   %Y   year                 3167
   %X   days until X-Day     2432696
   %n   newline
@@ -689,7 +689,7 @@ Stops the output here unless the day is a holyday.
   $date->format("Today is %{%A, the %e of %B%}, %Y.%N%nCelebrate %H");
   # Today is Sweetmorn, the 6th of Chaos, 3167.
   # Today is Setting Orange, the 5th of Chaos, 3167.
-  # Celebrate Mungoday
+  # Celebrate Mungday
 
 On St. Tibb's Day, the weekday, season, day and holyday codes print
 nothing. An unknown code, or a C<%> at the end of the string, is an error.
@@ -706,7 +706,7 @@ Each season has two holydays. Day 5 is an Apostle holyday, for the
 season's patron apostle. Day 50 is a Season holyday.
 
   Season       Apostle               Day 5      Day 50     Gregorian dates
-  Chaos        Hung Mung             Mungoday   Chaoflux   Jan 5, Feb 19
+  Chaos        Hung Mung             Mungday    Chaoflux   Jan 5, Feb 19
   Discord      Dr. Van Van Mojo      Mojoday    Discoflux  Mar 19, May 3
   Confusion    Sri Syadasti          Syaday     Confuflux  May 31, Jul 15
   Bureaucracy  Zarathud              Zaraday    Bureflux   Aug 12, Sep 26
