@@ -8,7 +8,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.11';
+$VERSION   = '2.12';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -1010,7 +1010,8 @@ Babies, so what do you expect?
 L<DateTime::Calendar::Discordian>, a calendar for the L<DateTime> family
 of modules.
 
-The Unix C<ddate> command.
+The Unix C<ddate> command, and L<pddate>, the same command in Perl,
+which comes with this module.
 
 The L<Discordian calendar article|https://en.wikipedia.org/wiki/Discordian_calendar>
 on Wikipedia.

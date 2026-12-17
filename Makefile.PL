@@ -12,6 +12,7 @@ WriteMakefile(
   },
   'VERSION_FROM' => 'lib/Date/Discordian.pm',    # finds $VERSION
   'LICENSE'      => 'apache_2_0',
+  'EXE_FILES'    => ['bin/pddate'],
   'META_MERGE'   => {
       'meta-spec' => { version => 2 },
       'resources' => {

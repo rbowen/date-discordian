@@ -123,3 +123,7 @@ Revision history for Perl extension Date::Discordian.
 2.11  Sweetmorn, Aftermath 59 YOLD 3192
     - Added calendar => 'julian' and calendar => 'historical' to new(),
       for dates before 1582. Added calendar(). The default is unchanged.
+
+2.12  Sweetmorn, Aftermath 59 YOLD 3192
+    - Added pddate, a ddate(1) command in Perl. It is installed with the
+      module, and named so that it does not replace an installed ddate.

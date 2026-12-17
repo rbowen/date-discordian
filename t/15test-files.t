@@ -25,7 +25,7 @@ for my $file (@files) {
 }
 
 # No CVS keywords are left from the old repository.
-for my $file ( 'lib/Date/Discordian.pm', 'Makefile.PL', @files ) {
+for my $file ( 'lib/Date/Discordian.pm', 'bin/pddate', 'Makefile.PL', @files ) {
     open( my $fh, '<', $file ) or die "$file: $!";
     my $text = do { local $/; <$fh> };
     close $fh;

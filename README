@@ -331,7 +331,8 @@ SEE ALSO
     DateTime::Calendar::Discordian, a calendar for the DateTime family of
     modules.
 
-    The Unix "ddate" command.
+    The Unix "ddate" command, and pddate, the same command in Perl, which
+    comes with this module.
 
     The Discordian calendar article
     <https://en.wikipedia.org/wiki/Discordian_calendar> on Wikipedia.
