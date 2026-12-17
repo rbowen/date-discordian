@@ -23,4 +23,10 @@ unlike( $pm, qr/Artistic/, 'the module no longer mentions the Artistic License' 
 like( slurp('Makefile.PL'), qr/'LICENSE'\s*=>\s*'apache_2_0'/,
     'Makefile.PL declares apache_2_0' );
 
+# The CPAN page links to the repository and the issue tracker.
+like( slurp('Makefile.PL'), qr{github\.com/rbowen/date-discordian\.git},
+    'Makefile.PL names the git repository' );
+like( slurp('Makefile.PL'), qr{github\.com/rbowen/date-discordian/issues},
+    'Makefile.PL names the issue tracker' );
+
 done_testing();

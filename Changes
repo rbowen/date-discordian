@@ -100,3 +100,6 @@ Revision history for Perl extension Date::Discordian.
 2.05  Sweetmorn, Aftermath 59 YOLD 3192
     - Mungoday is now Mungday, as in the Principia and ddate(1). The old
       spelling still parses.
+
+2.06  Sweetmorn, Aftermath 59 YOLD 3192
+    - META now links to the GitHub repository and issue tracker.

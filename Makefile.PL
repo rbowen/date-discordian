@@ -12,4 +12,17 @@ WriteMakefile(
   },
   'VERSION_FROM' => 'lib/Date/Discordian.pm',    # finds $VERSION
   'LICENSE'      => 'apache_2_0',
+  'META_MERGE'   => {
+      'meta-spec' => { version => 2 },
+      'resources' => {
+          'repository' => {
+              'type' => 'git',
+              'url'  => 'https://github.com/rbowen/date-discordian.git',
+              'web'  => 'https://github.com/rbowen/date-discordian',
+          },
+          'bugtracker' => {
+              'web' => 'https://github.com/rbowen/date-discordian/issues',
+          },
+      },
+  },
 );
