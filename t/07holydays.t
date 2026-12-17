@@ -89,21 +89,16 @@ for my $year ( 1900, 2001, 2100 ) {
         "Mar 1, $year is Chaos 60" );
 }
 
-# Known gaps. These document what the module should do. Remove the TODO
-# wrapper on each as the bug is fixed.
-TODO: {
-    local $TODO = "St. Tibb's Day has no season or weekday";
-    is( $day->season,  undef, "St. Tibb's Day has no season" );
-    is( $day->discoday, undef, "St. Tibb's Day has no weekday" );
-}
+# St. Tibb's Day has no season or weekday.
+is( $day->season,   undef, "St. Tibb's Day has no season" );
+is( $day->discoday, undef, "St. Tibb's Day has no weekday" );
 
-TODO: {
-    local $TODO = 'class-function form of the accessors dies under strict refs';
-    my $epoch = timegm( 0, 0, 0, 12, 7, 2000 );
-    is( eval { Date::Discordian::holyday($epoch) },
-        'Zaraday', 'holyday($epoch) works as a plain function' );
-    is( eval { Date::Discordian::season($epoch) },
-        'Bureaucracy', 'season($epoch) works as a plain function' );
-}
+# The accessors also work as plain functions, given an epoch time.
+my $zaraday = timegm( 0, 0, 0, 12, 7, 2000 );
+is( Date::Discordian::holyday($zaraday), 'Zaraday', 'holyday($epoch)' );
+is( Date::Discordian::season($zaraday), 'Bureaucracy', 'season($epoch)' );
+is( Date::Discordian::discoday($zaraday), 'Prickle Prickle', 'discoday($epoch)' );
+is( Date::Discordian::yold($zaraday), 3166, 'yold($epoch)' );
+is( Date::Discordian::season($tibbs), undef, "season(St. Tibb's Day epoch)" );
 
 done_testing();

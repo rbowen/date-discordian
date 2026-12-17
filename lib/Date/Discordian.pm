@@ -76,11 +76,20 @@ sub to_discordian {    # Be careful. It's hard to get back.
 
 memoize('discohash');
 
+# Returns the discohash for an object, or for an epoch time (default now).
+sub _hash_for {
+    my $d = shift;
+    unless ( ref $d ) {
+        $d = Date::ICal->new( epoch => defined $d ? $d : time );
+    }
+    return discohash( $d->year, $d->month, $d->day );
+}
+
 sub discohash {    # Is that something you smoke at a disco?
     my ( $year, $month, $d ) = @_;
 
     # my $datetime = shift;
-    my ( $season, $day, $dow, $yold, $holyday, $datestring );
+    my ( $season, $day, $dow, $yold, $holyday, $datestring, $tibbs );
 
     my $yday = Date::ICal::days_this_year( $d, $month, $year ) + 1;
 
@@ -94,6 +103,7 @@ sub discohash {    # Is that something you smoke at a disco?
 
             # leap day!
             $datestring = "St. Tibb's Day";
+            $tibbs      = 1;
         } else {
 
             # The rest of the year after leap day
@@ -133,6 +143,11 @@ sub discohash {    # Is that something you smoke at a disco?
         seasonday => $day,
         discoday  => $DAYS[ $dow - 1 ],
     };
+
+    # St. Tibb's Day belongs to no season, no week and no holyday.
+    if ($tibbs) {
+        @$discohash{qw(season seasonday discoday holyday)} = (undef) x 4;
+    }
 
     return $discohash;
 }    #}}}
@@ -198,11 +213,7 @@ sub season {    # For everything, there is a season.
     my $d = shift;
     my $h;
 
-    if ( ref $d ) {
-        $h = discohash( $d->year, $d->month, $d->day );
-    } else {
-        $h = to_discordian($d);
-    }
+    $h = _hash_for($d);
     return $h->{season};    # turn, turn, turn
 }    #}}}
 
@@ -212,13 +223,8 @@ sub discoday {    # Stayin' alive
     my $d = shift;
     my $h;
 
-    if ( ref $d ) {
-        $h = discohash( $d->year, $d->month, $d->day );
-        return $h->{discoday};
-    } else {
-        $h = to_discordian($d);
-        return $h->{discoday};
-    }
+    $h = _hash_for($d);
+    return $h->{discoday};
 }    # }}}
 
 # sub yold {{{
@@ -231,13 +237,8 @@ sub yold {
     my $d = shift;
     my $h;
 
-    if ( ref $d ) {
-        $h = discohash( $d->year, $d->month, $d->day );
-        return $h->{yold};
-    } else {
-        $h = to_discordian($d);
-        return $h->{yold};
-    }
+    $h = _hash_for($d);
+    return $h->{yold};
 }    #}}}
 
 # sub holyday {{{
@@ -246,13 +247,8 @@ sub holyday {    # Eat a hot dog
     my $d = shift;
     my $h;
 
-    if ( ref $d ) {
-        $h = discohash( $d->year, $d->month, $d->day );
-        return $h->{holyday};
-    } else {
-        $h = to_discordian($d);
-        return $h->{holyday};
-    }
+    $h = _hash_for($d);
+    return $h->{holyday};
 }    #}}}
 
 'Hail Eris!';
