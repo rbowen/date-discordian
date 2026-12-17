@@ -13,3 +13,4 @@ t/04bugs.t
 t/05nonepoch.t
 
 t/06roundtrip.t
+t/07holydays.t
