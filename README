@@ -28,8 +28,8 @@ SYNOPSIS
       my $disco = Date::Discordian->new( ical => '17760704Z' );
       $discordian = $disco->discordian;
 
-    Note that a Date::Discordian object ISA Date::ICal object, so see the
-    docs for Date::ICal as well.
+    A Date::Discordian object also has "epoch", "ical", "year", "month",
+    "day", "hour", "minute" and "second" methods. All times are UTC.
 
 DESCRIPTION
     Calculate the Discordian date of a particular 'real' date.
@@ -78,9 +78,9 @@ AUTHOR
               -- (Sungo the Funky)
 
 SEE ALSO
-    Date::ICal
+    DateTime::Calendar::Discordian
 
-    Reefknot (www.reefknot.org)
+    http://datetime.perl.org/
 
     datetime@perl.org (http://lists.perl.org/showlist.cgi?name=datetime)
 

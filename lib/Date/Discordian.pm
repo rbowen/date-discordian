@@ -1,18 +1,15 @@
 #$Header: /cvsroot/date-discordian/lib/Date/Discordian.pm,v 1.36 2003/06/08 01:54:03 rbowen Exp $
 package Date::Discordian;
 use strict;
+use warnings;
 use vars qw($VERSION @ISA @EXPORT @EXPORT_OK @SEASONS @DAYS @HOLYDAYS);
 require Exporter;
-use Time::Local;
-use Date::Leapyear qw();
-use Date::ICal;
-use Memoize;
 use Carp;
 
-@ISA       = qw(Exporter Date::ICal);
+@ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '1.40';
+$VERSION   = '2.00';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -26,57 +23,61 @@ $VERSION   = '1.40';
     [ 'Maladay',  'Afflux' ],
 );
 
-# sub new  {{{
-
-sub new {    # There is nothing new under the sun.
-    my $class = shift;
-    my %args  = @_;
-    my $self;
-
-    $args{discordian} = $args{disco} if defined $args{disco};
-    $args{epoch}      = $args{EPOCH} if defined $args{EPOCH};
-
-    # Discordian date?
-    if ( $args{discordian} ) {
-
-        $self =
-          $class->SUPER::new( epoch => from_discordian( $args{discordian} ) );
-    } else {
-
-        $self = $class->SUPER::new(%args);
+# Days in each month of a normal year, and the days before each month.
+my @MONTH_DAYS = ( 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 );
+my @DAYS_BEFORE_MONTH;
+{
+    my $sum = 0;
+    for my $m ( 0 .. 11 ) {
+        $DAYS_BEFORE_MONTH[$m] = $sum;
+        $sum += $MONTH_DAYS[$m];
     }
-
-    bless $self, $class;
-    return $self;
-}    #}}}
-
-# sub discordian {{{
-
-sub discordian {    # Not to be confused with sub genius.
-    if ( ref $_[0] ) {
-        my $self = shift;
-        my $d = discohash( $self->year, $self->month, $self->day );
-        return $d->{disco};
-    } else {
-        return to_discordian( $_[0] );
-    }
-
-    # Fnord!
-}    #}}}
-
-# sub to_discordian {{{
-
-sub to_discordian {    # Be careful. It's hard to get back.
-    my $datetime = shift;
-    $datetime = time unless defined $datetime;
-    _check_epoch($datetime);
-    my $d = Date::ICal->new( epoch => $datetime );
-
-    my $discohash = discohash( $d->year, $d->month, $d->day );
-    return $discohash->{disco};
 }
 
-memoize('discohash');
+my %SEASON_NUMBER;
+@SEASON_NUMBER{ map { lc } @SEASONS } = ( 0 .. $#SEASONS );
+
+# Calendar arithmetic. Everything below works on the proleptic Gregorian
+# calendar and on UTC, with no help from any other module.
+
+sub _isleap {
+    my $y = shift;
+    return ( $y % 4 == 0 && ( $y % 100 != 0 || $y % 400 == 0 ) ) ? 1 : 0;
+}
+
+sub _month_length {
+    my ( $y, $m ) = @_;
+    return $MONTH_DAYS[ $m - 1 ] + ( $m == 2 && _isleap($y) ? 1 : 0 );
+}
+
+# Days since 1970-01-01 for a year, month (1..12) and day.
+sub _days_from_civil {
+    my ( $y, $m, $d ) = @_;
+    $y -= 1 if $m <= 2;
+    my $era = int( ( $y >= 0 ? $y : $y - 399 ) / 400 );
+    my $yoe = $y - $era * 400;
+    my $doy = int( ( 153 * ( $m + ( $m > 2 ? -3 : 9 ) ) + 2 ) / 5 ) + $d - 1;
+    my $doe = $yoe * 365 + int( $yoe / 4 ) - int( $yoe / 100 ) + $doy;
+    return $era * 146097 + $doe - 719468;
+}
+
+# The reverse: year, month and day for a count of days since 1970-01-01.
+sub _civil_from_days {
+    my $z = shift;
+    $z += 719468;
+    my $era = int( ( $z >= 0 ? $z : $z - 146096 ) / 146097 );
+    my $doe = $z - $era * 146097;
+    my $yoe =
+      int( ( $doe - int( $doe / 1460 ) + int( $doe / 36524 ) -
+          int( $doe / 146096 ) ) / 365 );
+    my $y   = $yoe + $era * 400;
+    my $doy = $doe - ( 365 * $yoe + int( $yoe / 4 ) - int( $yoe / 100 ) );
+    my $mp  = int( ( 5 * $doy + 2 ) / 153 );
+    my $d   = $doy - int( ( 153 * $mp + 2 ) / 5 ) + 1;
+    my $m   = $mp + ( $mp < 10 ? 3 : -9 );
+    $y += 1 if $m <= 2;
+    return ( $y, $m, $d );
+}
 
 # Dies unless the argument looks like a number of seconds.
 sub _check_epoch {
@@ -84,28 +85,124 @@ sub _check_epoch {
     croak "Not an epoch time: '$e'" unless $e =~ /^-?\d+(?:\.\d+)?$/;
 }
 
+# Year, month, day, hour, minute and second for an epoch time, in UTC.
+sub _parts_from_epoch {
+    my $epoch = shift;
+
+    # Round down to a whole second. In Perl, % on a positive right side
+    # is never negative, so this also works before 1970.
+    my $e = int($epoch);
+    $e -= 1 if $e > $epoch;
+    my $secs = $e % 86400;
+    my $days = ( $e - $secs ) / 86400;
+    my ( $y, $m, $d ) = _civil_from_days($days);
+    return ( $y, $m, $d, int( $secs / 3600 ), int( $secs % 3600 / 60 ),
+        $secs % 60 );
+}
+
+sub _epoch_from_parts {
+    my ( $y, $m, $d, $hh, $mm, $ss ) = @_;
+    return _days_from_civil( $y, $m, $d ) * 86400 + $hh * 3600 + $mm * 60 + $ss;
+}
+
+# Epoch time for a date and time, after checking that they exist.
+sub _checked_epoch {
+    my ( $y, $m, $d, $hh, $mm, $ss ) = @_;
+    croak "Month $m is out of range 1..12" unless $m >= 1 && $m <= 12;
+    croak "Day $d is out of range for $y-$m"
+      unless $d >= 1 && $d <= _month_length( $y, $m );
+    croak "Time $hh:$mm:$ss is out of range"
+      unless $hh <= 23 && $mm <= 59 && $ss <= 59;
+    return _epoch_from_parts( $y, $m, $d, $hh, $mm, $ss );
+}
+
+# sub new  {{{
+
+sub new {    # There is nothing new under the sun.
+    my $class = shift;
+    my %args  = @_;
+
+    $args{discordian} = delete $args{disco} if defined $args{disco};
+    $args{epoch}      = delete $args{EPOCH} if defined $args{EPOCH};
+
+    my $epoch;
+    if ( defined $args{discordian} ) {
+        $epoch = from_discordian( $args{discordian} );
+    } elsif ( defined $args{ical} ) {
+        $args{ical} =~ /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d))?Z?$/
+          or croak "Not an iCalendar date: '$args{ical}'";
+        $epoch = _checked_epoch( $1, $2, $3, $4 || 0, $5 || 0, $6 || 0 );
+    } elsif ( defined $args{year} ) {
+        $epoch = _checked_epoch(
+            $args{year},
+            $args{month} || 1,
+            $args{day}   || 1,
+            $args{hour}  || 0,
+            $args{min}   || 0,
+            $args{sec}   || 0
+        );
+    } else {
+        $epoch = defined $args{epoch} ? $args{epoch} : time;
+        _check_epoch($epoch);
+    }
+
+    return bless { epoch => $epoch }, $class;
+}    #}}}
+
+# Date and time components, in UTC
+sub epoch  { return $_[0]->{epoch} }
+sub year   { return ( _parts_from_epoch( $_[0]->{epoch} ) )[0] }
+sub month  { return ( _parts_from_epoch( $_[0]->{epoch} ) )[1] }
+sub day    { return ( _parts_from_epoch( $_[0]->{epoch} ) )[2] }
+sub hour   { return ( _parts_from_epoch( $_[0]->{epoch} ) )[3] }
+sub minute { return ( _parts_from_epoch( $_[0]->{epoch} ) )[4] }
+sub second { return ( _parts_from_epoch( $_[0]->{epoch} ) )[5] }
+
+# The iCalendar form: 20010103Z at midnight, 20010103T120000Z otherwise.
+sub ical {
+    my ( $y, $m, $d, $hh, $mm, $ss ) = _parts_from_epoch( $_[0]->{epoch} );
+    my $date = sprintf( '%04d%02d%02d', $y, $m, $d );
+    return "${date}Z" unless $hh || $mm || $ss;
+    return sprintf( '%sT%02d%02d%02dZ', $date, $hh, $mm, $ss );
+}
+
+# sub discordian {{{
+
+sub discordian {    # Not to be confused with sub genius.
+    return _hash_for( $_[0] )->{disco};
+
+    # Fnord!
+}    #}}}
+
+# sub to_discordian {{{
+
+sub to_discordian {    # Be careful. It's hard to get back.
+    return _hash_for( $_[0] )->{disco};
+}    #}}}
+
 # Returns the discohash for an object, or for an epoch time (default now).
 sub _hash_for {
     my $d = shift;
-    unless ( ref $d ) {
-        $d = time unless defined $d;
-        _check_epoch($d);
-        $d = Date::ICal->new( epoch => $d );
+    my $epoch;
+    if ( ref $d ) {
+        $epoch = $d->{epoch};
+    } else {
+        $epoch = defined $d ? $d : time;
+        _check_epoch($epoch);
     }
-    return discohash( $d->year, $d->month, $d->day );
+    my ( $year, $month, $day ) = _parts_from_epoch($epoch);
+    return discohash( $year, $month, $day );
 }
 
 sub discohash {    # Is that something you smoke at a disco?
     my ( $year, $month, $d ) = @_;
 
-    # my $datetime = shift;
     my ( $season, $day, $dow, $yold, $holyday, $datestring, $tibbs );
 
-    my $yday = Date::ICal::days_this_year( $d, $month, $year ) + 1;
+    my $yday = $DAYS_BEFORE_MONTH[ $month - 1 ] + $d;
+    $yday++ if $month > 2 && _isleap($year);
 
-    # It *says* it's an internal method, but I'm not buying it.
-
-    if ( Date::Leapyear::isleap($year) ) {
+    if ( _isleap($year) ) {
         if ( $yday <= 59 ) {
 
             # nothing changes
@@ -200,8 +297,8 @@ sub from_discordian {    # You only think it's possible.
         my $yold = $1;
         my $year = $yold - 1166;
         croak "St. Tibb's Day does not exist in YOLD $yold (not a leap year)"
-          unless Date::Leapyear::isleap($year);
-        $epoch = timegm( 0, 0, 0, 29, 1, $year );
+          unless _isleap($year);
+        $epoch = _days_from_civil( $year, 2, 29 ) * 86400;
     } else {
 
         # With any luck, we now have "season day year"
@@ -209,22 +306,15 @@ sub from_discordian {    # You only think it's possible.
         croak "Not a Discordian date: '$input'"
           unless defined $year && !@extra && $day =~ /^\d+$/ && $year =~ /^\d+$/;
 
-        my %seasons = (
-            chaos       => 0,
-            discord     => 1,
-            confusion   => 2,
-            bureaucracy => 3,
-            aftermath   => 4
-        );
         croak "Unknown season '$season' in '$input'"
-          unless exists $seasons{ lc $season };
+          unless exists $SEASON_NUMBER{ lc $season };
         croak "Day $day is out of range 1..73 in '$input'"
           unless $day >= 1 && $day <= 73;
 
         $year -= 1166;
-        my $doy = $seasons{ lc $season } * 73 + $day;
-        $doy++ if ( $doy >= 60 && Date::Leapyear::isleap($year) );
-        $epoch = ( $doy - 1 ) * 86400 + timegm( 0, 0, 0, 1, 0, $year );
+        my $doy = $SEASON_NUMBER{ lc $season } * 73 + $day;
+        $doy++ if ( $doy >= 60 && _isleap($year) );
+        $epoch = ( _days_from_civil( $year, 1, 1 ) + $doy - 1 ) * 86400;
     }
 
     return $epoch;
@@ -233,21 +323,13 @@ sub from_discordian {    # You only think it's possible.
 # sub season {{{
 
 sub season {    # For everything, there is a season.
-    my $d = shift;
-    my $h;
-
-    $h = _hash_for($d);
-    return $h->{season};    # turn, turn, turn
+    return _hash_for( $_[0] )->{season};    # turn, turn, turn
 }    #}}}
 
 # sub discoday {{{
 
 sub discoday {    # Stayin' alive
-    my $d = shift;
-    my $h;
-
-    $h = _hash_for($d);
-    return $h->{discoday};
+    return _hash_for( $_[0] )->{discoday};
 }    # }}}
 
 # sub yold {{{
@@ -257,21 +339,13 @@ sub yold {
     # Some folks say the epoch begins in 4000 BC. This is heresy. Spurn
     # these people. Or at least make strange chicken noises at them.
 
-    my $d = shift;
-    my $h;
-
-    $h = _hash_for($d);
-    return $h->{yold};
+    return _hash_for( $_[0] )->{yold};
 }    #}}}
 
 # sub holyday {{{
 
 sub holyday {    # Eat a hot dog
-    my $d = shift;
-    my $h;
-
-    $h = _hash_for($d);
-    return $h->{holyday};
+    return _hash_for( $_[0] )->{holyday};
 }    #}}}
 
 'Hail Eris!';
@@ -310,8 +384,8 @@ Or, for dates outside of the epoch:
   my $disco = Date::Discordian->new( ical => '17760704Z' );
   $discordian = $disco->discordian;
 
-Note that a Date::Discordian object ISA Date::ICal object, so see the
-docs for Date::ICal as well.
+A Date::Discordian object also has C<epoch>, C<ical>, C<year>, C<month>,
+C<day>, C<hour>, C<minute> and C<second> methods. All times are UTC.
 
 =head1 DESCRIPTION
 
@@ -366,7 +440,7 @@ people that collect Beanie Babies, so what do you expect?
 
 =head1 SEE ALSO
 
-Date::ICal
+DateTime::Calendar::Discordian
 
 http://datetime.perl.org/
 

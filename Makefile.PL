@@ -5,12 +5,10 @@ use ExtUtils::MakeMaker;
 WriteMakefile(
   'NAME'      => 'Date::Discordian',
   'PREREQ_PM' => {
-      'Time::Local'    => 0,
-      'Test::More'     => 0,
-      'Date::Leapyear' => 0,
-      'Date::ICal'     => '1.54',
-      'Memoize'        => 0,
+      'Carp'        => 0,
+      'Exporter'    => 0,
+      'Test::More'  => 0,
+      'Time::Local' => 0,
   },
   'VERSION_FROM' => 'lib/Date/Discordian.pm',    # finds $VERSION
 );
-
