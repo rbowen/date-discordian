@@ -397,6 +397,9 @@ This module turns a Gregorian date into the Discordian date, and back.
 It uses the Gregorian calendar for all years, including years before it
 was adopted, and it uses UTC. It needs only modules that come with Perl.
 
+I'm really not sure how this would ever be used, so if you actually use
+this, send me a note.
+
 =head1 FUNCTIONS
 
 Both functions are exported by default.
@@ -614,6 +617,9 @@ request.
 
 =head1 BUGS AND LIMITATIONS
 
+There are no bugs. Only misinterpretation of the documentation. These
+are the things the module does not do:
+
 =over 4
 
 =item *
@@ -633,6 +639,24 @@ There is no output format like the one in the Unix C<ddate> command.
 =back
 
 Report problems to the author.
+
+=head1 GENERAL COMMENTS
+
+When I first started working on this module, it was purely as an
+exercise to get started on Date:: modules in general. Since that time, I
+have become alarmingly aware of how the events of real life seem to
+follow the Discordian calendrical rhythm. Perhaps this is just because
+everything sucks all of the time, but it seems to be a little deeper
+than this.
+
+You can find out more about the Discordian calendar at
+L<https://en.wikipedia.org/wiki/Discordian_calendar> and at a plethora of
+other sites on the Internet.
+
+It is related to the I<Principia Discordia> and the "religion" of
+Discordianism. I suppose that there are people that actually take this
+sort of thing seriously. But then, there are people that collect Beanie
+Babies, so what do you expect?
 
 =head1 SEE ALSO
 
