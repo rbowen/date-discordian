@@ -19,3 +19,4 @@ t/09calendar-math.t
 t/10format.t
 t/11license.t
 t/12local.t
+t/13apostles.t

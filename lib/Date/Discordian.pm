@@ -9,7 +9,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.03';
+$VERSION   = '2.04';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -33,6 +33,15 @@ my @DAYS_BEFORE_MONTH;
         $sum += $MONTH_DAYS[$m];
     }
 }
+
+# Each season's patron apostle, honored on the day-5 holyday.
+my %APOSTLES = (
+    Chaos       => 'Hung Mung',
+    Discord     => 'Dr. Van Van Mojo',
+    Confusion   => 'Sri Syadasti',
+    Bureaucracy => 'Zarathud',
+    Aftermath   => 'The Elder Malaclypse',
+);
 
 my %SEASON_NUMBER;
 @SEASON_NUMBER{ map { lc } @SEASONS } = ( 0 .. $#SEASONS );
@@ -416,6 +425,21 @@ sub format {    # Like ddate(1), only almost completely differently.
     return $out;
 }    #}}}
 
+# sub apostle {{{
+
+sub apostle {    # Hail Hung Mung, or whoever is on duty.
+    my $season = _hash_for( $_[0] )->{season};
+    return defined $season ? $APOSTLES{$season} : undef;
+}    #}}}
+
+# sub holyday_type {{{
+
+sub holyday_type {    # Apostle or season. Or, mostly, neither.
+    my $h = _hash_for( $_[0] );
+    return undef unless defined $h->{holyday};
+    return $h->{seasonday} == 5 ? 'apostle' : 'season';
+}    #}}}
+
 # sub season {{{
 
 sub season {    # For everything, there is a season.
@@ -604,6 +628,16 @@ The year, as a number.
 
 The name of the holyday, or C<undef> on any other day. See L</HOLYDAYS>.
 
+=item holyday_type
+
+C<apostle> on an Apostle holyday (day 5), C<season> on a Season holyday
+(day 50), and C<undef> on any other day.
+
+=item apostle
+
+The patron apostle of the season, on every day of it. Returns C<undef>
+on St. Tibb's Day, which has no season.
+
 =item epoch, ical, year, month, day, hour, minute, second
 
 The same moment as a Gregorian date, in UTC, or in local time for a
@@ -612,7 +646,7 @@ midnight, and C<20010103T123456Z> at any other time.
 
 =back
 
-C<season>, C<discoday>, C<yold> and C<holyday> also work as functions
+C<season>, C<discoday>, C<yold>, C<holyday>, C<holyday_type> and C<apostle> also work as functions
 that take an epoch time:
 
   Date::Discordian::holyday(966038400);    # 'Zaraday'
@@ -668,18 +702,18 @@ St. Tib's Day).
 
 =head1 HOLYDAYS
 
-Each season has two holydays, on day 5 and day 50. The module knows these
-ten. The names on day 5 are listed first.
+Each season has two holydays. Day 5 is an Apostle holyday, for the
+season's patron apostle. Day 50 is a Season holyday.
 
-  Season       Day 5       Day 50       Gregorian dates
-  Chaos        Mungoday    Chaoflux     January 5, February 19
-  Discord      Mojoday     Discoflux    March 19, May 3
-  Confusion    Syaday      Confuflux    May 31, July 15
-  Bureaucracy  Zaraday     Bureflux     August 12, September 26
-  Aftermath    Maladay     Afflux       October 24, December 8
+  Season       Apostle               Day 5      Day 50     Gregorian dates
+  Chaos        Hung Mung             Mungoday   Chaoflux   Jan 5, Feb 19
+  Discord      Dr. Van Van Mojo      Mojoday    Discoflux  Mar 19, May 3
+  Confusion    Sri Syadasti          Syaday     Confuflux  May 31, Jul 15
+  Bureaucracy  Zarathud              Zaraday    Bureflux   Aug 12, Sep 26
+  Aftermath    The Elder Malaclypse  Maladay    Afflux     Oct 24, Dec 8
 
-The Gregorian dates are the same in leap years. The module does not know
-the Apostle holydays, which depend on the person who keeps the calendar.
+The Gregorian dates are the same in leap years. C<holyday_type> tells
+the two kinds apart, and C<apostle> names the patron.
 
 =head1 ST. TIBB'S DAY
 

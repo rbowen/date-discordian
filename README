@@ -119,13 +119,21 @@ METHODS
         The name of the holyday, or "undef" on any other day. See
         "HOLYDAYS".
 
+    holyday_type
+        "apostle" on an Apostle holyday (day 5), "season" on a Season
+        holyday (day 50), and "undef" on any other day.
+
+    apostle
+        The patron apostle of the season, on every day of it. Returns
+        "undef" on St. Tibb's Day, which has no season.
+
     epoch, ical, year, month, day, hour, minute, second
         The same moment as a Gregorian date, in UTC, or in local time for a
         "local" object. "ical" is always UTC. It returns "20010103Z" at
         midnight, and "20010103T123456Z" at any other time.
 
-    "season", "discoday", "yold" and "holyday" also work as functions that
-    take an epoch time:
+    "season", "discoday", "yold", "holyday", "holyday_type" and "apostle"
+    also work as functions that take an epoch time:
 
       Date::Discordian::holyday(966038400);    # 'Zaraday'
 
@@ -172,18 +180,18 @@ FORMATTING
     St. Tib's Day).
 
 HOLYDAYS
-    Each season has two holydays, on day 5 and day 50. The module knows
-    these ten. The names on day 5 are listed first.
+    Each season has two holydays. Day 5 is an Apostle holyday, for the
+    season's patron apostle. Day 50 is a Season holyday.
 
-      Season       Day 5       Day 50       Gregorian dates
-      Chaos        Mungoday    Chaoflux     January 5, February 19
-      Discord      Mojoday     Discoflux    March 19, May 3
-      Confusion    Syaday      Confuflux    May 31, July 15
-      Bureaucracy  Zaraday     Bureflux     August 12, September 26
-      Aftermath    Maladay     Afflux       October 24, December 8
+      Season       Apostle               Day 5      Day 50     Gregorian dates
+      Chaos        Hung Mung             Mungoday   Chaoflux   Jan 5, Feb 19
+      Discord      Dr. Van Van Mojo      Mojoday    Discoflux  Mar 19, May 3
+      Confusion    Sri Syadasti          Syaday     Confuflux  May 31, Jul 15
+      Bureaucracy  Zarathud              Zaraday    Bureflux   Aug 12, Sep 26
+      Aftermath    The Elder Malaclypse  Maladay    Afflux     Oct 24, Dec 8
 
-    The Gregorian dates are the same in leap years. The module does not know
-    the Apostle holydays, which depend on the person who keeps the calendar.
+    The Gregorian dates are the same in leap years. "holyday_type" tells the
+    two kinds apart, and "apostle" names the patron.
 
 ST. TIBB'S DAY
     In a leap year, the extra day is St. Tibb's Day, February 29. It sits

@@ -92,3 +92,7 @@ Revision history for Perl extension Date::Discordian.
 2.03  Sweetmorn, Aftermath 59 YOLD 3192
     - Added local => 1 to new(), to read an epoch time in the computer's
       time zone. Added is_local(). ical() is always UTC.
+
+2.04  Sweetmorn, Aftermath 59 YOLD 3192
+    - Added apostle(), the patron apostle of the season, and
+      holyday_type(), which tells Apostle holydays from Season holydays.
