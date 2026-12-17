@@ -24,4 +24,13 @@ for my $file (@files) {
     ok( $manifest{$file},                    "$file is in MANIFEST" );
 }
 
+# No CVS keywords are left from the old repository.
+for my $file ( 'lib/Date/Discordian.pm', 'Makefile.PL', @files ) {
+    open( my $fh, '<', $file ) or die "$file: $!";
+    my $text = do { local $/; <$fh> };
+    close $fh;
+    my $keyword = join '|', map { '\$' . $_ . ':' } qw(Header Revision Id);
+    unlike( $text, qr/$keyword/, "$file has no CVS keywords" );
+}
+
 done_testing();
