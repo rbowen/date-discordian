@@ -18,3 +18,4 @@ t/08input-and-zones.t
 t/09calendar-math.t
 t/10format.t
 t/11license.t
+t/12local.t

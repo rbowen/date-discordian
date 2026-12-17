@@ -9,7 +9,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.02';
+$VERSION   = '2.03';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -146,17 +146,36 @@ sub new {    # There is nothing new under the sun.
         _check_epoch($epoch);
     }
 
-    return bless { epoch => $epoch }, $class;
+    # local => 1 reads an epoch time in the computer's time zone. A date
+    # given as a date is already a date, so local makes no sense there.
+    if ( $args{local} ) {
+        croak "local only works with an epoch time"
+          if grep { defined $args{$_} } qw(discordian ical year);
+    }
+
+    return bless { epoch => $epoch, local => $args{local} ? 1 : 0 }, $class;
 }    #}}}
 
-# Date and time components, in UTC
-sub epoch  { return $_[0]->{epoch} }
-sub year   { return ( _parts_from_epoch( $_[0]->{epoch} ) )[0] }
-sub month  { return ( _parts_from_epoch( $_[0]->{epoch} ) )[1] }
-sub day    { return ( _parts_from_epoch( $_[0]->{epoch} ) )[2] }
-sub hour   { return ( _parts_from_epoch( $_[0]->{epoch} ) )[3] }
-sub minute { return ( _parts_from_epoch( $_[0]->{epoch} ) )[4] }
-sub second { return ( _parts_from_epoch( $_[0]->{epoch} ) )[5] }
+# Year, month, day, hour, minute and second for this object: in UTC, or
+# in the computer's time zone if the object was made with local => 1.
+sub _parts {
+    my $self = shift;
+    return _parts_from_epoch( $self->{epoch} ) unless $self->{local};
+    my $e = int( $self->{epoch} );
+    $e -= 1 if $e > $self->{epoch};
+    my @t = localtime($e);
+    return ( $t[5] + 1900, $t[4] + 1, $t[3], $t[2], $t[1], $t[0] );
+}
+
+# Date and time components
+sub epoch    { return $_[0]->{epoch} }
+sub is_local { return $_[0]->{local} }
+sub year     { return ( $_[0]->_parts )[0] }
+sub month    { return ( $_[0]->_parts )[1] }
+sub day      { return ( $_[0]->_parts )[2] }
+sub hour     { return ( $_[0]->_parts )[3] }
+sub minute   { return ( $_[0]->_parts )[4] }
+sub second   { return ( $_[0]->_parts )[5] }
 
 # The iCalendar form: 20010103Z at midnight, 20010103T120000Z otherwise.
 sub ical {
@@ -183,14 +202,14 @@ sub to_discordian {    # Be careful. It's hard to get back.
 # Returns the discohash for an object, or for an epoch time (default now).
 sub _hash_for {
     my $d = shift;
-    my $epoch;
+    my ( $year, $month, $day );
     if ( ref $d ) {
-        $epoch = $d->{epoch};
+        ( $year, $month, $day ) = $d->_parts;
     } else {
-        $epoch = defined $d ? $d : time;
+        my $epoch = defined $d ? $d : time;
         _check_epoch($epoch);
+        ( $year, $month, $day ) = _parts_from_epoch($epoch);
     }
-    my ( $year, $month, $day ) = _parts_from_epoch($epoch);
     return discohash( $year, $month, $day );
 }
 
@@ -350,7 +369,7 @@ sub format {    # Like ddate(1), only almost completely differently.
 
     my $h     = _hash_for($self);
     my $tibbs = !defined $h->{season};
-    my ( $y, $m, $d ) = _parts_from_epoch( $self->{epoch} );
+    my ( $y, $m, $d ) = $self->_parts;
     my $xday = _days_from_civil( 8661, 7, 5 ) - _days_from_civil( $y, $m, $d );
 
     my %field = (
@@ -556,6 +575,13 @@ older spelling C<disco> works too.
 
 =back
 
+Add C<< local => 1 >> to an epoch time, or to nothing, to use the
+computer's time zone. See L</"TIME ZONES">.
+
+=item is_local
+
+True if the object was made with C<< local => 1 >>.
+
 =item discordian
 
 The date as a string.
@@ -580,7 +606,8 @@ The name of the holyday, or C<undef> on any other day. See L</HOLYDAYS>.
 
 =item epoch, ical, year, month, day, hour, minute, second
 
-The same moment as a Gregorian date. C<ical> returns C<20010103Z> at
+The same moment as a Gregorian date, in UTC, or in local time for a
+C<local> object. C<ical> is always UTC. It returns C<20010103Z> at
 midnight, and C<20010103T123456Z> at any other time.
 
 =back
@@ -691,15 +718,29 @@ except years divisible by 100 and not by 400.
 
 =head1 TIME ZONES
 
-Everything is UTC. An epoch time names one instant, and the date changes
-at midnight UTC, whatever the time zone of the computer. Someone in
-Kentucky, five hours behind UTC, sees tomorrow's Discordian date from
-7pm local time in winter. To get the date at a place, make a date from
-that place's Gregorian year, month and day:
+By default everything is UTC. An epoch time names one instant, and the
+date changes at midnight UTC, whatever the time zone of the computer.
+Someone in Kentucky, five hours behind UTC, sees tomorrow's Discordian
+date from 7pm local time in winter.
 
-  my @t = localtime;
-  my $date = Date::Discordian->new(
-      year => $t[5] + 1900, month => $t[4] + 1, day => $t[3] );
+To use the computer's time zone instead, pass C<< local => 1 >>:
+
+  my $today = Date::Discordian->new( local => 1 );
+  my $then  = Date::Discordian->new( epoch => $epoch, local => 1 );
+
+Then the date and every method that comes from it (C<discordian>,
+C<season>, C<format>, C<year>, C<hour> and the rest) follow the local
+date and time, daylight saving time included. The zone comes from Perl's
+C<localtime>, so the C<TZ> environment variable changes it. C<epoch> is
+the same instant either way, and C<ical> is always UTC, since it ends
+in C<Z>.
+
+C<local> works only with an epoch time. A date given as C<ical>,
+C<year>, or C<discordian> is already a date, so combining them is an
+error.
+
+The functions C<discordian()>, C<season()> and the rest, called with an
+epoch time, always use UTC.
 
 =head1 ERRORS
 

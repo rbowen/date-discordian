@@ -88,3 +88,7 @@ Revision history for Perl extension Date::Discordian.
 
 2.02  Sweetmorn, Aftermath 59 YOLD 3192
     - Relicensed under the Apache License, Version 2.0.
+
+2.03  Sweetmorn, Aftermath 59 YOLD 3192
+    - Added local => 1 to new(), to read an epoch time in the computer's
+      time zone. Added is_local(). ical() is always UTC.
