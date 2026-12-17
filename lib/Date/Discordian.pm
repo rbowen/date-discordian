@@ -8,7 +8,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.12';
+$VERSION   = '2.13';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -241,6 +241,52 @@ sub _parts {
 }
 
 sub calendar { return $_[0]->{calendar} || 'gregorian' }
+
+# DateTime support {{{
+#
+# DateTime's calendar protocol: an object that has utc_rd_values can be
+# passed to DateTime->from_object, and from_object here takes any object
+# that has utc_rd_values, such as a DateTime. Rata Die day 1 is January 1,
+# 1 AD (Gregorian), and 1970-01-01 is Rata Die day 719163.
+
+my $RD_1970 = 719163;
+
+sub utc_rd_values {
+    my $self  = shift;
+    my $epoch = $self->{epoch};
+    my $whole = int($epoch);
+    $whole -= 1 if $whole > $epoch;
+    my $nanos = int( ( $epoch - $whole ) * 1e9 + 0.5 );
+    if ( $nanos >= 1e9 ) { $whole++; $nanos -= 1e9 }
+    my $secs = $whole % 86400;
+    my $days = ( $whole - $secs ) / 86400;
+    return ( $days + $RD_1970, $secs, $nanos );
+}
+
+sub from_object {
+    my ( $class, %args ) = @_;
+    my $object = delete $args{object};
+    croak "from_object needs an object with utc_rd_values"
+      unless ref $object && eval { $object->can('utc_rd_values') };
+    croak "from_object takes an object, so it cannot also take $_"
+      for grep { defined $args{$_} } qw(epoch ical year discordian disco EPOCH);
+
+    my ( $days, $secs, $nanos ) = $object->utc_rd_values;
+    my $epoch = ( $days - $RD_1970 ) * 86400 + $secs;
+    $epoch += $nanos / 1e9 if $nanos;
+    return $class->new( %args, epoch => $epoch );
+}
+
+# DateTime->from_object asks for a time zone, and uses it if there is one.
+# DateTime::TimeZone is loaded only when DateTime asks, so this module
+# does not need it.
+sub time_zone {
+    my $self = shift;
+    require DateTime::TimeZone;
+    return DateTime::TimeZone->new( name => $self->{local} ? 'local' : 'UTC' );
+}
+
+#}}}
 
 # Year, month, day, hour, minute and second for this object: in UTC, or
 # in the computer's time zone if the object was made with local => 1.
@@ -583,21 +629,39 @@ Date::Discordian - Convert dates to and from the Discordian calendar
   my $epoch = inverse_discordian('Sweetmorn, Chaos 1 YOLD 3166');
 
   # Objects
-  my $date = Date::Discordian->new( epoch => time );
+  my $date = Date::Discordian->new( local => 1 );    # today, here
   print $date->discordian;             # the whole date as text
   print $date->season;                 # 'Aftermath'
   print $date->discoday;               # 'Sweetmorn'
   print $date->yold;                   # 3192
   print $date->holyday // 'none';      # a holyday name, or undef
+  print $date->apostle;                # 'The Elder Malaclypse'
+
+  # Your own layout, with the codes from ddate(1)
+  print $date->format('%{%A, the %e of %B%}, %Y YOLD');
 
   # Other ways to make an object
+  $date = Date::Discordian->new( epoch => time );
   $date = Date::Discordian->new( ical => '17760704Z' );
   $date = Date::Discordian->new( year => 1776, month => 7, day => 4 );
   $date = Date::Discordian->new( discordian => 'Bureaucracy 47, 3166' );
 
+  # Dates as they were written before 1582
+  $date = Date::Discordian->new(
+      year => 1066, month => 10, day => 14, calendar => 'julian' );
+
   # Gregorian values back out
-  print $date->ical;                   # '20000923Z'
-  print $date->epoch;                  # 969667200
+  print $date->ical;                   # '10661020Z'
+  print $date->epoch;
+
+  # To and from DateTime
+  my $disco = Date::Discordian->from_object( object => DateTime->now );
+  my $dt    = DateTime->from_object( object => $disco );
+
+And from the shell:
+
+  $ pddate
+  Today is Sweetmorn, the 59th day of Aftermath in the YOLD 3192
 
 =head1 DESCRIPTION
 
@@ -612,9 +676,14 @@ The Wikipedia article on the L<Discordian
 calendar|https://en.wikipedia.org/wiki/Discordian_calendar> has more.
 
 This module turns a Gregorian date into the Discordian date, and back.
+It knows the ten holydays and the five apostles, prints dates in any
+layout with the codes of the Unix C<ddate> command, and works with
+L<DateTime>. It comes with L<pddate>, a C<ddate> command in Perl.
+
 By default it uses the Gregorian calendar for all years, including years
 before it was adopted, and it uses UTC. Both can be changed: see
-L</CALENDARS> and L</"TIME ZONES">. It needs only modules that come with Perl.
+L</CALENDARS> and L</"TIME ZONES">. It needs only modules that come with
+Perl.
 
 I'm really not sure how this would ever be used, so if you actually use
 this, send me a note.
@@ -650,8 +719,8 @@ Any combination of upper and lower case.
 A missing weekday, comma, C<YOLD>, or holyday in parentheses. A weekday
 or holyday that is given must be right for the date, so
 C<'Boomtime, Chaos 1 YOLD 3166'> is an error: Chaos 1 is a Sweetmorn.
-C<ddate>'s spelling C<Prickle-Prickle> and the old spelling C<Mungoday>
-are accepted.
+C<ddate>'s spelling C<Prickle-Prickle>, and the old spellings
+C<Mungoday> and C<St. Tibb's Day>, are accepted.
 
 =item *
 
@@ -674,24 +743,24 @@ older names. They are not exported.
 
 =item new( %args )
 
-Makes a date object. Give exactly one of these:
+Makes a date object. Give one of these:
 
 =over 4
 
 =item epoch => $seconds
 
-Seconds since 1970-01-01 00:00:00 UTC. Fractions are cut off. This is
-the default, and the current time is used if you give nothing.
+Seconds since 1970-01-01 00:00:00 UTC. Fractions of a second are kept.
+This is the default, and the current time is used if you give nothing.
 
 =item ical => $string
 
-A date in iCalendar form: C<YYYYMMDD>, optionally followed by C<THHMMSS>,
-and optionally ending with C<Z>.
+A Gregorian date in iCalendar form: C<YYYYMMDD>, optionally followed by
+C<THHMMSS>, and optionally ending with C<Z>.
 
 =item year => $y, month => $m, day => $d, hour => $h, min => $mi, sec => $s
 
-A Gregorian date. C<month> and C<day> default to 1, and the time to
-midnight.
+A date in the object's calendar, Gregorian unless you say otherwise.
+C<month> and C<day> default to 1, and the time to midnight UTC.
 
 =item discordian => $string
 
@@ -700,23 +769,36 @@ older spelling C<disco> works too.
 
 =back
 
-Add C<< local => 1 >> to an epoch time, or to nothing, to use the
-computer's time zone. See L</"TIME ZONES">.
+And, if you like, these:
 
-Add C<< calendar => 'julian' >> or C<< calendar => 'historical' >> to
-read and show dates in an older calendar. See L</CALENDARS>.
+=over 4
 
-=item is_local
+=item local => 1
 
-True if the object was made with C<< local => 1 >>.
+Read an epoch time, or now, in the computer's time zone. See
+L</"TIME ZONES">.
 
-=item calendar
+=item calendar => 'julian' or 'historical'
 
-The object's calendar: C<gregorian>, C<julian> or C<historical>.
+Read and show C<year>, C<month> and C<day> in an older calendar. See
+L</CALENDARS>.
+
+=back
+
+=item from_object( object => $object, %args )
+
+Makes a date object from any object that has a C<utc_rd_values> method,
+such as a L<DateTime>. C<local> and C<calendar> may be added. See
+L</DATETIME>.
 
 =item discordian
 
-The date as a string.
+The date as a string, such as C<Setting Orange (Mungday), Chaos 5 YOLD
+3167>.
+
+=item format( $string )
+
+The date in your own layout. See L</FORMATTING>.
 
 =item season
 
@@ -746,16 +828,38 @@ C<apostle> on an Apostle holyday (day 5), C<season> on a Season holyday
 The patron apostle of the season, on every day of it. Returns C<undef>
 on St. Tib's Day, which has no season.
 
-=item epoch, ical, year, month, day, hour, minute, second
+=item year, month, day, hour, minute, second
 
-The same moment as a Gregorian date, in UTC, or in local time for a
-C<local> object. C<ical> is always UTC. It returns C<20010103Z> at
-midnight, and C<20010103T123456Z> at any other time.
+The Gregorian date and time, in UTC. For a C<local> object they are in
+local time, and for a C<julian> or C<historical> object the year, month
+and day are in that calendar. C<second> rounds down.
+
+=item epoch
+
+Seconds since 1970-01-01 00:00:00 UTC.
+
+=item ical
+
+The Gregorian date in UTC, in iCalendar form: C<20010103Z> at midnight,
+and C<20010103T123456Z> at any other time. It is the same whatever the
+object's calendar and time zone.
+
+=item is_local
+
+True if the object was made with C<< local => 1 >>.
+
+=item calendar
+
+The object's calendar: C<gregorian>, C<julian> or C<historical>.
+
+=item utc_rd_values, time_zone
+
+For L<DateTime>. See L</DATETIME>.
 
 =back
 
-C<season>, C<discoday>, C<yold>, C<holyday>, C<holyday_type> and C<apostle> also work as functions
-that take an epoch time:
+C<season>, C<discoday>, C<yold>, C<holyday>, C<holyday_type> and
+C<apostle> also work as functions that take an epoch time, in UTC:
 
   Date::Discordian::holyday(966038400);    # 'Zaraday'
 
@@ -804,7 +908,7 @@ nothing. An unknown code, or a C<%> at the end of the string, is an error.
 
 X-Day is July 5, 8661. C<%X> is negative after it.
 
-The module differs from C<ddate> in three spellings: Prickle Prickle (not
+The module differs from C<ddate> in two spellings: Prickle Prickle (not
 Prickle-Prickle) and Aftermath (not The Aftermath).
 
 =head1 HOLYDAYS
@@ -836,7 +940,8 @@ C<discordian()> returns C<St. Tib's Day YOLD 3166>, with no weekday.
 
 =item *
 
-C<season> and C<discoday> return C<undef>.
+C<season>, C<discoday>, C<holyday>, C<holyday_type> and C<apostle>
+return C<undef>.
 
 =item *
 
@@ -850,7 +955,7 @@ continues from there.
 =item *
 
 C<inverse_discordian("St. Tib's Day YOLD 3167")> is an error, because
-YOLD 3167 is not a leap year.
+YOLD 3167 is not a leap year. So is a weekday or holyday given with it.
 
 =back
 
@@ -917,7 +1022,35 @@ C<year>, or C<discordian> is already a date, so combining them is an
 error.
 
 The functions C<discordian()>, C<season()> and the rest, called with an
-epoch time, always use UTC.
+epoch time, always use UTC. L<pddate> uses the local time zone, like
+C<ddate>.
+
+=head1 DATETIME
+
+The module speaks the calendar protocol of L<DateTime>, so dates go back
+and forth with no loss, nanoseconds included:
+
+  use DateTime;
+  use Date::Discordian;
+
+  my $disco = Date::Discordian->from_object( object => DateTime->now );
+  print $disco->discordian;
+
+  my $dt = DateTime->from_object( object => $disco );
+  print $dt->ymd;
+
+C<from_object> takes any object with a C<utc_rd_values> method, which
+includes every DateTime calendar. A DateTime names an instant, so a
+DateTime at 9pm in New York becomes the next day in UTC. Add
+C<< local => 1 >> to keep the local day:
+
+  my $here = Date::Discordian->from_object( object => $dt, local => 1 );
+
+C<utc_rd_values> returns the Rata Die day (January 1, 1 AD is day 1),
+the seconds into that day, and the nanoseconds, all in UTC.
+C<time_zone> returns a L<DateTime::TimeZone>, C<UTC>, or C<local> for a
+local object. It loads DateTime::TimeZone only when it is called, so the
+module does not need DateTime to be installed.
 
 =head1 ERRORS
 
@@ -952,7 +1085,13 @@ An epoch time that is not a number.
 
 =item *
 
-A Gregorian date that does not exist, such as February 30.
+A date that does not exist in its calendar, such as February 30, or
+October 10, 1582 in the historical calendar.
+
+=item *
+
+An unknown calendar, C<local> with a date, a format code it does not
+know, or C<from_object> with something that is not a date object.
 
 =back
 
@@ -982,10 +1121,10 @@ places, use C<< calendar => 'julian' >> for dates before their switch.
 The year count starts at 1166 BC. Some people count from 4000 BC. This
 module does not.
 
-
 =back
 
-Report problems to the author.
+Report misinterpretations at
+L<https://github.com/rbowen/date-discordian/issues>.
 
 =head1 GENERAL COMMENTS
 
@@ -1007,14 +1146,17 @@ Babies, so what do you expect?
 
 =head1 SEE ALSO
 
-L<DateTime::Calendar::Discordian>, a calendar for the L<DateTime> family
-of modules.
+L<pddate>, the C<ddate> command in Perl, which comes with this module.
 
-The Unix C<ddate> command, and L<pddate>, the same command in Perl,
-which comes with this module.
+The Unix C<ddate> command.
+
+L<DateTime>, and L<DateTime::Calendar::Discordian>, another Discordian
+calendar for it.
 
 The L<Discordian calendar article|https://en.wikipedia.org/wiki/Discordian_calendar>
 on Wikipedia.
+
+The source is at L<https://github.com/rbowen/date-discordian>.
 
 =head1 AUTHOR
 

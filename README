@@ -9,21 +9,39 @@ SYNOPSIS
       my $epoch = inverse_discordian('Sweetmorn, Chaos 1 YOLD 3166');
 
       # Objects
-      my $date = Date::Discordian->new( epoch => time );
+      my $date = Date::Discordian->new( local => 1 );    # today, here
       print $date->discordian;             # the whole date as text
       print $date->season;                 # 'Aftermath'
       print $date->discoday;               # 'Sweetmorn'
       print $date->yold;                   # 3192
       print $date->holyday // 'none';      # a holyday name, or undef
+      print $date->apostle;                # 'The Elder Malaclypse'
+
+      # Your own layout, with the codes from ddate(1)
+      print $date->format('%{%A, the %e of %B%}, %Y YOLD');
 
       # Other ways to make an object
+      $date = Date::Discordian->new( epoch => time );
       $date = Date::Discordian->new( ical => '17760704Z' );
       $date = Date::Discordian->new( year => 1776, month => 7, day => 4 );
       $date = Date::Discordian->new( discordian => 'Bureaucracy 47, 3166' );
 
+      # Dates as they were written before 1582
+      $date = Date::Discordian->new(
+          year => 1066, month => 10, day => 14, calendar => 'julian' );
+
       # Gregorian values back out
-      print $date->ical;                   # '20000923Z'
-      print $date->epoch;                  # 969667200
+      print $date->ical;                   # '10661020Z'
+      print $date->epoch;
+
+      # To and from DateTime
+      my $disco = Date::Discordian->from_object( object => DateTime->now );
+      my $dt    = DateTime->from_object( object => $disco );
+
+    And from the shell:
+
+      $ pddate
+      Today is Sweetmorn, the 59th day of Aftermath in the YOLD 3192
 
 DESCRIPTION
     The Discordian calendar comes from the *Principia Discordia*. A year has
@@ -37,6 +55,10 @@ DESCRIPTION
     has more.
 
     This module turns a Gregorian date into the Discordian date, and back.
+    It knows the ten holydays and the five apostles, prints dates in any
+    layout with the codes of the Unix "ddate" command, and works with
+    DateTime. It comes with pddate, a "ddate" command in Perl.
+
     By default it uses the Gregorian calendar for all years, including years
     before it was adopted, and it uses UTC. Both can be changed: see
     "CALENDARS" and "TIME ZONES". It needs only modules that come with Perl.
@@ -64,8 +86,8 @@ FUNCTIONS
         *   A missing weekday, comma, "YOLD", or holyday in parentheses. A
             weekday or holyday that is given must be right for the date, so
             'Boomtime, Chaos 1 YOLD 3166' is an error: Chaos 1 is a
-            Sweetmorn. "ddate"'s spelling "Prickle-Prickle" and the old
-            spelling "Mungoday" are accepted.
+            Sweetmorn. "ddate"'s spelling "Prickle-Prickle", and the old
+            spellings "Mungoday" and "St. Tibb's Day", are accepted.
 
         *   Extra spaces.
 
@@ -78,40 +100,48 @@ FUNCTIONS
 
 METHODS
     new( %args )
-        Makes a date object. Give exactly one of these:
+        Makes a date object. Give one of these:
 
         epoch => $seconds
-            Seconds since 1970-01-01 00:00:00 UTC. Fractions are cut off.
-            This is the default, and the current time is used if you give
-            nothing.
+            Seconds since 1970-01-01 00:00:00 UTC. Fractions of a second are
+            kept. This is the default, and the current time is used if you
+            give nothing.
 
         ical => $string
-            A date in iCalendar form: "YYYYMMDD", optionally followed by
-            "THHMMSS", and optionally ending with "Z".
+            A Gregorian date in iCalendar form: "YYYYMMDD", optionally
+            followed by "THHMMSS", and optionally ending with "Z".
 
         year => $y, month => $m, day => $d, hour => $h, min => $mi, sec =>
         $s
-            A Gregorian date. "month" and "day" default to 1, and the time
-            to midnight.
+            A date in the object's calendar, Gregorian unless you say
+            otherwise. "month" and "day" default to 1, and the time to
+            midnight UTC.
 
         discordian => $string
             A Discordian date, in any form "inverse_discordian()" accepts.
             The older spelling "disco" works too.
 
-        Add "local => 1" to an epoch time, or to nothing, to use the
-        computer's time zone. See "TIME ZONES".
+        And, if you like, these:
 
-        Add "calendar => 'julian'" or "calendar => 'historical'" to read and
-        show dates in an older calendar. See "CALENDARS".
+        local => 1
+            Read an epoch time, or now, in the computer's time zone. See
+            "TIME ZONES".
 
-    is_local
-        True if the object was made with "local => 1".
+        calendar => 'julian' or 'historical'
+            Read and show "year", "month" and "day" in an older calendar.
+            See "CALENDARS".
 
-    calendar
-        The object's calendar: "gregorian", "julian" or "historical".
+    from_object( object => $object, %args )
+        Makes a date object from any object that has a "utc_rd_values"
+        method, such as a DateTime. "local" and "calendar" may be added. See
+        "DATETIME".
 
     discordian
-        The date as a string.
+        The date as a string, such as "Setting Orange (Mungday), Chaos 5
+        YOLD 3167".
+
+    format( $string )
+        The date in your own layout. See "FORMATTING".
 
     season
         One of Chaos, Discord, Confusion, Bureaucracy or Aftermath. Returns
@@ -136,13 +166,30 @@ METHODS
         The patron apostle of the season, on every day of it. Returns
         "undef" on St. Tib's Day, which has no season.
 
-    epoch, ical, year, month, day, hour, minute, second
-        The same moment as a Gregorian date, in UTC, or in local time for a
-        "local" object. "ical" is always UTC. It returns "20010103Z" at
-        midnight, and "20010103T123456Z" at any other time.
+    year, month, day, hour, minute, second
+        The Gregorian date and time, in UTC. For a "local" object they are
+        in local time, and for a "julian" or "historical" object the year,
+        month and day are in that calendar. "second" rounds down.
+
+    epoch
+        Seconds since 1970-01-01 00:00:00 UTC.
+
+    ical
+        The Gregorian date in UTC, in iCalendar form: "20010103Z" at
+        midnight, and "20010103T123456Z" at any other time. It is the same
+        whatever the object's calendar and time zone.
+
+    is_local
+        True if the object was made with "local => 1".
+
+    calendar
+        The object's calendar: "gregorian", "julian" or "historical".
+
+    utc_rd_values, time_zone
+        For DateTime. See "DATETIME".
 
     "season", "discoday", "yold", "holyday", "holyday_type" and "apostle"
-    also work as functions that take an epoch time:
+    also work as functions that take an epoch time, in UTC:
 
       Date::Discordian::holyday(966038400);    # 'Zaraday'
 
@@ -184,7 +231,7 @@ FORMATTING
 
     X-Day is July 5, 8661. %X is negative after it.
 
-    The module differs from "ddate" in three spellings: Prickle Prickle (not
+    The module differs from "ddate" in two spellings: Prickle Prickle (not
     Prickle-Prickle) and Aftermath (not The Aftermath).
 
 HOLYDAYS
@@ -208,7 +255,8 @@ ST. TIB'S DAY
 
     *   "discordian()" returns "St. Tib's Day YOLD 3166", with no weekday.
 
-    *   "season" and "discoday" return "undef".
+    *   "season", "discoday", "holyday", "holyday_type" and "apostle" return
+        "undef".
 
     *   "yold" returns the year.
 
@@ -216,7 +264,8 @@ ST. TIB'S DAY
         continues from there.
 
     *   "inverse_discordian("St. Tib's Day YOLD 3167")" is an error, because
-        YOLD 3167 is not a leap year.
+        YOLD 3167 is not a leap year. So is a weekday or holyday given with
+        it.
 
     The leap years are the Gregorian leap years: every year divisible by 4,
     except years divisible by 100 and not by 400.
@@ -270,7 +319,34 @@ TIME ZONES
     or "discordian" is already a date, so combining them is an error.
 
     The functions "discordian()", "season()" and the rest, called with an
-    epoch time, always use UTC.
+    epoch time, always use UTC. pddate uses the local time zone, like
+    "ddate".
+
+DATETIME
+    The module speaks the calendar protocol of DateTime, so dates go back
+    and forth with no loss, nanoseconds included:
+
+      use DateTime;
+      use Date::Discordian;
+
+      my $disco = Date::Discordian->from_object( object => DateTime->now );
+      print $disco->discordian;
+
+      my $dt = DateTime->from_object( object => $disco );
+      print $dt->ymd;
+
+    "from_object" takes any object with a "utc_rd_values" method, which
+    includes every DateTime calendar. A DateTime names an instant, so a
+    DateTime at 9pm in New York becomes the next day in UTC. Add "local =>
+    1" to keep the local day:
+
+      my $here = Date::Discordian->from_object( object => $dt, local => 1 );
+
+    "utc_rd_values" returns the Rata Die day (January 1, 1 AD is day 1), the
+    seconds into that day, and the nanoseconds, all in UTC. "time_zone"
+    returns a DateTime::TimeZone, "UTC", or "local" for a local object. It
+    loads DateTime::TimeZone only when it is called, so the module does not
+    need DateTime to be installed.
 
 ERRORS
     The module stops with an error ("croak") and a message when it is given:
@@ -288,7 +364,11 @@ ERRORS
 
     *   An epoch time that is not a number.
 
-    *   A Gregorian date that does not exist, such as February 30.
+    *   A date that does not exist in its calendar, such as February 30, or
+        October 10, 1582 in the historical calendar.
+
+    *   An unknown calendar, "local" with a date, a format code it does not
+        know, or "from_object" with something that is not a date object.
 
     Earlier versions returned a made-up date for most of these.
 
@@ -308,7 +388,8 @@ BUGS AND LIMITATIONS
     *   The year count starts at 1166 BC. Some people count from 4000 BC.
         This module does not.
 
-    Report problems to the author.
+    Report misinterpretations at
+    <https://github.com/rbowen/date-discordian/issues>.
 
 GENERAL COMMENTS
     When I first started working on this module, it was purely as an
@@ -328,14 +409,17 @@ GENERAL COMMENTS
     Babies, so what do you expect?
 
 SEE ALSO
-    DateTime::Calendar::Discordian, a calendar for the DateTime family of
-    modules.
+    pddate, the "ddate" command in Perl, which comes with this module.
 
-    The Unix "ddate" command, and pddate, the same command in Perl, which
-    comes with this module.
+    The Unix "ddate" command.
+
+    DateTime, and DateTime::Calendar::Discordian, another Discordian
+    calendar for it.
 
     The Discordian calendar article
     <https://en.wikipedia.org/wiki/Discordian_calendar> on Wikipedia.
+
+    The source is at <https://github.com/rbowen/date-discordian>.
 
 AUTHOR
     Rich Bowen (DrBacchus) <rbowen@rcbowen.com>
