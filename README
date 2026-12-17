@@ -122,6 +122,48 @@ METHODS
 
       Date::Discordian::holyday(966038400);    # 'Zaraday'
 
+FORMATTING
+    "$date->format($string)" returns the date in your own layout. The codes
+    follow the Unix "ddate" command:
+
+      %A   weekday              Sweetmorn
+      %a   short weekday        SM
+      %B   season               Chaos
+      %b   short season         Chs
+      %d   day of the season    23
+      %e   day, as an ordinal   23rd
+      %H   holyday, if any      Mungoday
+      %Y   year                 3167
+      %X   days until X-Day     2432696
+      %n   newline
+      %t   tab
+      %%   a percent sign
+      %.   try it and see
+
+    Two codes change what is printed:
+
+    %{ ... %}
+        On St. Tibb's Day, everything between them becomes "St. Tibb's Day".
+        On other days they print nothing and the text between them is
+        printed as usual.
+
+    %N  Stops the output here unless the day is a holyday.
+
+      $date->format("Today is %{%A, the %e of %B%}, %Y.%N%nCelebrate %H");
+      # Today is Sweetmorn, the 6th of Chaos, 3167.
+      # Today is Setting Orange, the 5th of Chaos, 3167.
+      # Celebrate Mungoday
+
+    On St. Tibb's Day, the weekday, season, day and holyday codes print
+    nothing. An unknown code, or a "%" at the end of the string, is an
+    error.
+
+    X-Day is July 5, 8661. %X is negative after it.
+
+    The module differs from "ddate" in three spellings: Prickle Prickle (not
+    Prickle-Prickle), Aftermath (not The Aftermath), and St. Tibb's Day (not
+    St. Tib's Day).
+
 HOLYDAYS
     Each season has two holydays, on day 5 and day 50. The module knows
     these ten. The names on day 5 are listed first.
@@ -197,8 +239,6 @@ BUGS AND LIMITATIONS
 
     *   The year count starts at 1166 BC. Some people count from 4000 BC.
         This module does not.
-
-    *   There is no output format like the one in the Unix "ddate" command.
 
     Report problems to the author.
 

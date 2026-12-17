@@ -9,7 +9,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.00';
+$VERSION   = '2.01';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =
@@ -320,6 +320,83 @@ sub from_discordian {    # You only think it's possible.
     return $epoch;
 }    #}}}
 
+# sub format {{{
+
+my %DAY_ABBR = (
+    'Sweetmorn'       => 'SM',
+    'Boomtime'        => 'BT',
+    'Pungenday'       => 'PD',
+    'Prickle Prickle' => 'PP',
+    'Setting Orange'  => 'SO',
+);
+my %SEASON_ABBR = (
+    'Chaos'       => 'Chs',
+    'Discord'     => 'Dsc',
+    'Confusion'   => 'Cfn',
+    'Bureaucracy' => 'Bcy',
+    'Aftermath'   => 'Afm',
+);
+
+sub _ordinal {
+    my $n = shift;
+    return "${n}th" if $n % 100 >= 11 && $n % 100 <= 13;
+    my $last = $n % 10;
+    return $n . ( $last == 1 ? 'st' : $last == 2 ? 'nd' : $last == 3 ? 'rd' : 'th' );
+}
+
+sub format {    # Like ddate(1), only almost completely differently.
+    my ( $self, $format ) = @_;
+    croak "format() needs a format string" unless defined $format;
+
+    my $h     = _hash_for($self);
+    my $tibbs = !defined $h->{season};
+    my ( $y, $m, $d ) = _parts_from_epoch( $self->{epoch} );
+    my $xday = _days_from_civil( 8661, 7, 5 ) - _days_from_civil( $y, $m, $d );
+
+    my %field = (
+        A => $h->{discoday},
+        a => defined $h->{discoday} ? $DAY_ABBR{ $h->{discoday} } : undef,
+        B => $h->{season},
+        b => defined $h->{season} ? $SEASON_ABBR{ $h->{season} } : undef,
+        d => $h->{seasonday},
+        e => defined $h->{seasonday} ? _ordinal( $h->{seasonday} ) : undef,
+        H => $h->{holyday},
+        Y => $h->{yold},
+        X => $xday,
+        n => "\n",
+        t => "\t",
+        '%' => '%',
+        '.' => 'Or is it?',
+    );
+
+    my ( $out, $skipping ) = ( '', 0 );
+    while ( $format =~ /\G(?:%(.)|([^%]+)|(%))/gs ) {
+        if ( defined $3 ) {
+            croak "Format ends with a lone %";
+        } elsif ( defined $2 ) {
+            $out .= $2 unless $skipping;
+        } elsif ( $1 eq '{' ) {
+
+            # On St. Tibb's Day, everything up to %} becomes its name.
+            if ($tibbs) {
+                $out .= "St. Tibb's Day";
+                $skipping = 1;
+            }
+        } elsif ( $1 eq '}' ) {
+            $skipping = 0;
+        } elsif ( $1 eq 'N' ) {
+
+            # Print the rest only on a holyday.
+            last unless defined $h->{holyday};
+        } elsif ( exists $field{$1} ) {
+            $out .= $field{$1} // '' unless $skipping;
+        } else {
+            croak "Unknown format code %$1";
+        }
+    }
+    return $out;
+}    #}}}
+
 # sub season {{{
 
 sub season {    # For everything, there is a season.
@@ -513,6 +590,55 @@ that take an epoch time:
 
   Date::Discordian::holyday(966038400);    # 'Zaraday'
 
+=head1 FORMATTING
+
+C<< $date->format($string) >> returns the date in your own layout. The
+codes follow the Unix C<ddate> command:
+
+  %A   weekday              Sweetmorn
+  %a   short weekday        SM
+  %B   season               Chaos
+  %b   short season         Chs
+  %d   day of the season    23
+  %e   day, as an ordinal   23rd
+  %H   holyday, if any      Mungoday
+  %Y   year                 3167
+  %X   days until X-Day     2432696
+  %n   newline
+  %t   tab
+  %%   a percent sign
+  %.   try it and see
+
+Two codes change what is printed:
+
+=over 4
+
+=item %{ ... %}
+
+On St. Tibb's Day, everything between them becomes C<St. Tibb's Day>. On
+other days they print nothing and the text between them is printed as
+usual.
+
+=item %N
+
+Stops the output here unless the day is a holyday.
+
+=back
+
+  $date->format("Today is %{%A, the %e of %B%}, %Y.%N%nCelebrate %H");
+  # Today is Sweetmorn, the 6th of Chaos, 3167.
+  # Today is Setting Orange, the 5th of Chaos, 3167.
+  # Celebrate Mungoday
+
+On St. Tibb's Day, the weekday, season, day and holyday codes print
+nothing. An unknown code, or a C<%> at the end of the string, is an error.
+
+X-Day is July 5, 8661. C<%X> is negative after it.
+
+The module differs from C<ddate> in three spellings: Prickle Prickle (not
+Prickle-Prickle), Aftermath (not The Aftermath), and St. Tibb's Day (not
+St. Tib's Day).
+
 =head1 HOLYDAYS
 
 Each season has two holydays, on day 5 and day 50. The module knows these
@@ -632,9 +758,6 @@ October 1582 are not converted from the Julian calendar.
 The year count starts at 1166 BC. Some people count from 4000 BC. This
 module does not.
 
-=item *
-
-There is no output format like the one in the Unix C<ddate> command.
 
 =back
 

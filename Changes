@@ -79,3 +79,9 @@ Revision history for Perl extension Date::Discordian.
     - Added a test that checks the calendar arithmetic against gmtime
       and Time::Local for every day from 1902 to 2200.
     - Rewrote the documentation and README. Dead links are replaced.
+
+2.01  Sweetmorn, Aftermath 59 YOLD 3192
+    - Added format(), with the codes from ddate(1): %A %a %B %b %d %e
+      %H %Y %X %n %t %% %. %N and %{ %}.
+    - Tests check format() against ddate(1), when it is installed, for
+      every day of 1900, 2000, 2001 and 2100.

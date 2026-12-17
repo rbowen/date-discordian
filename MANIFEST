@@ -16,3 +16,4 @@ t/06roundtrip.t
 t/07holydays.t
 t/08input-and-zones.t
 t/09calendar-math.t
+t/10format.t
