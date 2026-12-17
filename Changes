@@ -78,3 +78,4 @@ Revision history for Perl extension Date::Discordian.
     - Dates that do not exist (February 30, month 13) are errors in new().
     - Added a test that checks the calendar arithmetic against gmtime
       and Time::Local for every day from 1902 to 2200.
+    - Rewrote the documentation and README. Dead links are replaced.

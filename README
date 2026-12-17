@@ -1,91 +1,221 @@
 NAME
-    Date::Discordian - Calculate the Discordian date of a particular day
+    Date::Discordian - Convert dates to and from the Discordian calendar
 
 SYNOPSIS
       use Date::Discordian;
-      $discordian = discordian(time);
-      $epochtime = inverse_discordian('bureaucracy 47, 3166');
 
-    Or, the OO interface ...
+      # Functions
+      my $text  = discordian(time);        # 'Sweetmorn, Aftermath 59 YOLD 3192'
+      my $epoch = inverse_discordian('Sweetmorn, Chaos 1 YOLD 3166');
 
-      use Date::Discordian;
-      my $disco = Date::Discordian->new( epoch => time );
-      $discordian = $disco->discordian;
+      # Objects
+      my $date = Date::Discordian->new( epoch => time );
+      print $date->discordian;             # the whole date as text
+      print $date->season;                 # 'Aftermath'
+      print $date->discoday;               # 'Sweetmorn'
+      print $date->yold;                   # 3192
+      print $date->holyday // 'none';      # a holyday name, or undef
 
-      my $date = Date::Discordian->new( 
-        discordian => 'bureaucracy 47, 3166');
-      $epoch = $date->epoch;
-      $ical = $date->ical;
-      $discordian = $date->discordian;
+      # Other ways to make an object
+      $date = Date::Discordian->new( ical => '17760704Z' );
+      $date = Date::Discordian->new( year => 1776, month => 7, day => 4 );
+      $date = Date::Discordian->new( discordian => 'Bureaucracy 47, 3166' );
 
-      $season = $date->season;
-      $discoday = $date->discoday; # eg 'Pungenday'
-      $yold = $date->yold;
-      $holyday = $date->holyday;
-
-    Or, for dates outside of the epoch:
-
-      my $disco = Date::Discordian->new( ical => '17760704Z' );
-      $discordian = $disco->discordian;
-
-    A Date::Discordian object also has "epoch", "ical", "year", "month",
-    "day", "hour", "minute" and "second" methods. All times are UTC.
+      # Gregorian values back out
+      print $date->ical;                   # '20000923Z'
+      print $date->epoch;                  # 969667200
 
 DESCRIPTION
-    Calculate the Discordian date of a particular 'real' date.
+    The Discordian calendar comes from the *Principia Discordia*. A year has
+    five seasons of 73 days each: Chaos, Discord, Confusion, Bureaucracy and
+    Aftermath. A week has five days: Sweetmorn, Boomtime, Pungenday, Prickle
+    Prickle and Setting Orange. The year count is called YOLD, Year of Our
+    Lady of Discord, and equals the Gregorian year plus 1166. The calendar
+    has 365 days, so it lines up with the Gregorian calendar day for day,
+    except in leap years (see "ST. TIBB'S DAY"). The Wikipedia article on
+    the Discordian calendar
+    <https://en.wikipedia.org/wiki/Discordian_calendar> has more.
 
-    Date::Discordian exports two functions - discordian(), and
-    inverse_discordian. "discordian()", when given a time value, returns a
-    string, giving the Discordian date for the given day.
-    *inverse_discordian()*, given a Discordian date in the same format that
-    "discordian()" emits, returns an epoch time value. It is pretty picky
-    about time format. Pity.
+    This module turns a Gregorian date into the Discordian date, and back.
+    It uses the Gregorian calendar for all years, including years before it
+    was adopted, and it uses UTC. It needs only modules that come with Perl.
 
-    I'm really not sure how this would ever be used, so if you actually use
-    this, send me a note.
+FUNCTIONS
+    Both functions are exported by default.
 
-Bugs/To Do
-        There are no bugs. Only misinterpretation of the documentation.
-        Accept C<ddate>-style input. And possibly output the same format as
-            ddate, since that seems more widely accepted
-        Perhaps an option of some variety to be able to create dates to use
-            the 4000bc epoch rather than the 1166bc epoch
-        Get mentioned in more articles about the cool things you can do with
-            Perl (http://www.perl.com/pub/a/2001/10/31/lighter.html)
+    discordian( [$epoch] )
+        Returns the Discordian date for an epoch time, as a string. Without
+        an argument it uses the current time. Throws an error if the
+        argument is not a number.
 
-General comments
-    When I first started working on this module, it was purely as an
-    exercise to get started on Date:: modules in general. Since that time, I
-    have become alarmingly aware of how the events of real life seem to
-    follow the Discordian calendrical rhythm. Perhaps this is just because
-    everything sucks all of the time, but it seems to be a little deeper
-    than this.
+          discordian(946684800);    # 'Sweetmorn, Chaos 1 YOLD 3166'
 
-    You can find out more about the Discordian Calendar at
-    http://jubal.westnet.com/hyperdiscordia/discordian_calendar.html and at
-    a plethora of other sites on the Internet.
+    inverse_discordian( $string )
+        Returns the epoch time of midnight UTC at the start of the day named
+        by a Discordian date. It accepts the strings that "discordian()"
+        returns, and also:
 
-    It is related to the Principia Discordia
-    (http://members.xoom.com/ffungo/titlepage.html) and the "religion" of
-    Discordianism. I suppose that there are people that actually take this
-    sort of thing seriously. But then, there are people that collect Beanie
-    Babies, so what do you expect?
+        *   Any combination of upper and lower case.
 
-AUTHOR
-            Rich Bowen (DrBacchus) <rbowen@rcbowen.com> 
-              -- (doubter of the wisdom of Discordianism)
-            Matt Cashner <eek@eekeek.org> 
-              -- (Sungo the Funky)
+        *   A missing weekday, comma, "YOLD", or holyday in parentheses. The
+            weekday is not checked against the date, so 'Boomtime, Chaos 1
+            YOLD 3166' is read as Chaos 1.
+
+        *   Extra spaces.
+
+        Anything else is an error. See "ERRORS".
+
+          inverse_discordian('Chaos 1, 3166');    # 946684800
+
+    "to_discordian" and "from_discordian" are the same functions under older
+    names. They are not exported.
+
+METHODS
+    new( %args )
+        Makes a date object. Give exactly one of these:
+
+        epoch => $seconds
+            Seconds since 1970-01-01 00:00:00 UTC. Fractions are cut off.
+            This is the default, and the current time is used if you give
+            nothing.
+
+        ical => $string
+            A date in iCalendar form: "YYYYMMDD", optionally followed by
+            "THHMMSS", and optionally ending with "Z".
+
+        year => $y, month => $m, day => $d, hour => $h, min => $mi, sec =>
+        $s
+            A Gregorian date. "month" and "day" default to 1, and the time
+            to midnight.
+
+        discordian => $string
+            A Discordian date, in any form "inverse_discordian()" accepts.
+            The older spelling "disco" works too.
+
+    discordian
+        The date as a string.
+
+    season
+        One of Chaos, Discord, Confusion, Bureaucracy or Aftermath. Returns
+        "undef" on St. Tibb's Day.
+
+    discoday
+        The weekday: Sweetmorn, Boomtime, Pungenday, Prickle Prickle or
+        Setting Orange. Returns "undef" on St. Tibb's Day.
+
+    yold
+        The year, as a number.
+
+    holyday
+        The name of the holyday, or "undef" on any other day. See
+        "HOLYDAYS".
+
+    epoch, ical, year, month, day, hour, minute, second
+        The same moment as a Gregorian date. "ical" returns "20010103Z" at
+        midnight, and "20010103T123456Z" at any other time.
+
+    "season", "discoday", "yold" and "holyday" also work as functions that
+    take an epoch time:
+
+      Date::Discordian::holyday(966038400);    # 'Zaraday'
+
+HOLYDAYS
+    Each season has two holydays, on day 5 and day 50. The module knows
+    these ten. The names on day 5 are listed first.
+
+      Season       Day 5       Day 50       Gregorian dates
+      Chaos        Mungoday    Chaoflux     January 5, February 19
+      Discord      Mojoday     Discoflux    March 19, May 3
+      Confusion    Syaday      Confuflux    May 31, July 15
+      Bureaucracy  Zaraday     Bureflux     August 12, September 26
+      Aftermath    Maladay     Afflux       October 24, December 8
+
+    The Gregorian dates are the same in leap years. The module does not know
+    the Apostle holydays, which depend on the person who keeps the calendar.
+
+ST. TIBB'S DAY
+    In a leap year, the extra day is St. Tibb's Day, February 29. It sits
+    between Chaos 59 and Chaos 60. It belongs to no season and no week, and
+    it is not a holyday. The module treats it like this:
+
+    *   "discordian()" returns "St. Tibb's Day YOLD 3166", with no weekday.
+
+    *   "season" and "discoday" return "undef".
+
+    *   "yold" returns the year.
+
+    *   The day after it is Setting Orange, Chaos 60, and the weekday cycle
+        continues from there.
+
+    *   "inverse_discordian("St. Tibb's Day YOLD 3167")" is an error,
+        because YOLD 3167 is not a leap year.
+
+    The leap years are the Gregorian leap years: every year divisible by 4,
+    except years divisible by 100 and not by 400.
+
+TIME ZONES
+    Everything is UTC. An epoch time names one instant, and the date changes
+    at midnight UTC, whatever the time zone of the computer. Someone in
+    Kentucky, five hours behind UTC, sees tomorrow's Discordian date from
+    7pm local time in winter. To get the date at a place, make a date from
+    that place's Gregorian year, month and day:
+
+      my @t = localtime;
+      my $date = Date::Discordian->new(
+          year => $t[5] + 1900, month => $t[4] + 1, day => $t[3] );
+
+ERRORS
+    The module stops with an error ("croak") and a message when it is given:
+
+    *   An empty string, "undef", or text that is not a Discordian date.
+
+    *   An unknown season, or a day outside 1 to 73.
+
+    *   A date with no year, or with extra words.
+
+    *   St. Tibb's Day in a year that is not a leap year.
+
+    *   An epoch time that is not a number.
+
+    *   A Gregorian date that does not exist, such as February 30.
+
+    Earlier versions returned a made-up date for most of these.
+
+EXPORTS
+    "discordian" and "inverse_discordian" by default. @SEASONS and @DAYS,
+    the lists of season and weekday names in calendar order, on request.
+
+BUGS AND LIMITATIONS
+    *   Only the Gregorian calendar is used for input and output. Dates
+        before October 1582 are not converted from the Julian calendar.
+
+    *   The year count starts at 1166 BC. Some people count from 4000 BC.
+        This module does not.
+
+    *   There is no output format like the one in the Unix "ddate" command.
+
+    Report problems to the author.
 
 SEE ALSO
-    DateTime::Calendar::Discordian
+    DateTime::Calendar::Discordian, a calendar for the DateTime family of
+    modules.
 
-    http://datetime.perl.org/
+    The Unix "ddate" command.
 
-    datetime@perl.org (http://lists.perl.org/showlist.cgi?name=datetime)
+    The Discordian calendar article
+    <https://en.wikipedia.org/wiki/Discordian_calendar> on Wikipedia.
 
-    Calendrical Calculations, by Reingold and Dershowitz. Not that it has
-    anything to do with this calendar, but it is a great resource if you are
-    interested in algorithmic calendars. And, on that same note, the Oxford
-    Companion to the Year is a wonderful book too.
+AUTHOR
+    Rich Bowen (DrBacchus) <rbowen@rcbowen.com>
+
+    Matt Cashner <eek@eekeek.org> (Sungo the Funky) wrote the original
+    holyday handling.
+
+    Jean Forget reported several fence-post bugs in the early versions.
+
+LICENSE
+    This package is distributed under the Artistic License. See the LICENSE
+    file.
+
+    Hail Eris. All Hail Discordia.
 
