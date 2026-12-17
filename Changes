@@ -53,4 +53,16 @@ Revision history for Perl extension Date::Discordian.
       inability to deal with Decembers any time in the 17th or 18th
       century. Seems like the hand of Eris was in that one.
 
-
+1.40  Sweetmorn, Aftermath 59 YOLD 3192
+    - Bad input now raises an error instead of returning a made-up
+      date. This covers empty and malformed strings, unknown seasons,
+      days outside 1..73, missing years, and non-numeric epoch times.
+    - season(), discoday(), yold() and holyday() no longer die when
+      given an epoch time as a plain function argument.
+    - St. Tibb's Day has no season, weekday or holyday, so season() and
+      discoday() now return undef for it.
+    - St. Tibb's Day in a year that is not a leap year is an error. It
+      used to die with "Day 29 out of range".
+    - Replaced the CVS $Revision$ version string with a plain number.
+    - Added tests: every day of seven years round trips, all ten
+      holydays, St. Tibb's Day, time zone independence, and bad input.
