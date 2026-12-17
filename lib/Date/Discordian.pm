@@ -9,7 +9,7 @@ use Carp;
 @ISA       = qw(Exporter);
 @EXPORT    = qw( discordian inverse_discordian );
 @EXPORT_OK = qw( @SEASONS @DAYS );
-$VERSION   = '2.08';
+$VERSION   = '2.09';
 
 @SEASONS = qw(Chaos Discord Confusion Bureaucracy Aftermath);
 @DAYS =

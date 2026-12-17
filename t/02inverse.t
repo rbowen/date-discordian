@@ -1,4 +1,6 @@
-use Test::More qw(no_plan);
+use strict;
+use warnings;
+use Test::More;
 
 BEGIN {
     use_ok('Date::Discordian');
@@ -16,3 +18,5 @@ is( inverse_discordian("St. Tib's Day YOLD 3166"),
 is( inverse_discordian('Prickle Prickle (Zaraday), Bureaucracy 5 YOLD 3166'),
     966038400, "August 12, 2000" );
 
+
+done_testing();

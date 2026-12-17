@@ -1,4 +1,6 @@
-use Test::More qw(no_plan);
+use strict;
+use warnings;
+use Test::More;
 
 BEGIN {
     use_ok('Date::Discordian');
@@ -25,3 +27,5 @@ is( $d->discordian, 'Sweetmorn, Aftermath 49 YOLD 3108', "Pearl Harbor" );
 
 $d = Date::Discordian->new( ical => '18831204Z' );
 is( $d->discordian, 'Pungenday, Aftermath 46 YOLD 3049', "Random" );
+
+done_testing();

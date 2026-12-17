@@ -1,4 +1,6 @@
-use Test::More qw(no_plan);
+use strict;
+use warnings;
+use Test::More;
 
 BEGIN {
     use_ok('Date::Discordian');
@@ -20,3 +22,5 @@ is(
     "August 12, 2000"
 );
 
+
+done_testing();

@@ -1,4 +1,6 @@
-use Test::More qw(no_plan);
+use strict;
+use warnings;
+use Test::More;
 
 BEGIN {
     use_ok('Date::Discordian');
@@ -57,3 +59,5 @@ is( $disco->discordian, 'Sweetmorn, Chaos 1 YOLD 3150' );
 $disco = Date::Discordian->new( ical => '19841025Z' );
 is( $disco->discordian, 'Pungenday, Aftermath 6 YOLD 3150' );
 
+
+done_testing();
