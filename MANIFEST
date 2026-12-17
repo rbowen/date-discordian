@@ -12,3 +12,4 @@ t/03object.t
 t/04bugs.t
 t/05nonepoch.t
 
+t/06roundtrip.t
